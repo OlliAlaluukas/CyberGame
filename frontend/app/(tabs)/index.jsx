@@ -1,12 +1,11 @@
+import { Link } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { View, Text, FlatList, StyleSheet, ActivityIndicator } from "react-native";
+import { ActivityIndicator, Button, FlatList, StyleSheet, Text, View } from "react-native";
 import { API_URL } from "../../constants/backendUrl";
 
 export default function HomeScreen() {
   const [missions, setMissions] = useState([]);
   const [loading, setLoading] = useState(true);
-  
-
 
   useEffect(() => {
     console.log("Fetching from:", API_URL + "/missions");
@@ -29,9 +28,15 @@ export default function HomeScreen() {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>CyberGame</Text>
+
+      {/* ✅ Button that navigates to /login */}
+      <Link href="/login" asChild>
+        <Button title="Go to Login" color="#00d4ff" />
+      </Link>
+
       <FlatList
         data={missions}
-        keyExtractor={(item) => item.id.toString()}
+        keyExtractor={(item) => item.id?.toString() ?? Math.random().toString()}
         renderItem={({ item }) => (
           <View style={styles.card}>
             <Text style={styles.missionTitle}>{item.title}</Text>
