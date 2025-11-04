@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from app.firebase_client import db
 from fastapi.middleware.cors import CORSMiddleware
-from register import router as register_router
+from app.register import router as register_router
 
 app = FastAPI()
 
