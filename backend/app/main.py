@@ -1,11 +1,23 @@
 from fastapi import FastAPI
 from app.firebase_client import db
+from fastapi.middleware.cors import CORSMiddleware
+from register import router as register_router
 
 app = FastAPI()
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # or restrict to your Expo dev IP
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(register_router)
+
 @app.get("/")
 def read_root():
-    return {"message": "Welcome to CyberQuest API!"}
+    return {"message": "Welcome to CyberQuest API!!"}
 
 @app.get("/missions")
 def get_missions():

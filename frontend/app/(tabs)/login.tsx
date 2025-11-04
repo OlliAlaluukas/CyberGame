@@ -1,6 +1,6 @@
-import { useRouter } from "expo-router";
 import React, { useState } from "react";
-import { Alert, Button, StyleSheet, Text, TextInput, View } from "react-native";
+import { View, Text, TextInput, Button, StyleSheet, Alert, TouchableOpacity } from "react-native";
+import { useRouter, Link } from "expo-router";
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -8,14 +8,13 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
 
   const handleLogin = () => {
-    // Replace with real authentication logic
     if (!email || !password) {
       Alert.alert("Error", "Please fill in both fields.");
       return;
     }
 
     Alert.alert("Success", `Logged in as ${email}`);
-    router.push("/"); // navigate back to Home
+    router.push("/"); // Navigate back to Home
   };
 
   return (
@@ -48,6 +47,16 @@ export default function LoginScreen() {
       <View style={styles.buttonContainer}>
         <Button title="Back to Home" onPress={() => router.push("/")} color="#888" />
       </View>
+
+      {/* ✅ Link to Register screen */}
+      <View style={styles.registerContainer}>
+        <Text style={styles.registerText}>Don't have an account?</Text>
+        <Link href="/register" asChild>
+          <TouchableOpacity>
+            <Text style={styles.registerLink}> Sign up here</Text>
+          </TouchableOpacity>
+        </Link>
+      </View>
     </View>
   );
 }
@@ -75,5 +84,17 @@ const styles = StyleSheet.create({
   },
   buttonContainer: {
     marginVertical: 6,
+  },
+  registerContainer: {
+    flexDirection: "row",
+    justifyContent: "center",
+    marginTop: 20,
+  },
+  registerText: {
+    color: "#aaa",
+  },
+  registerLink: {
+    color: "#00d4ff",
+    fontWeight: "bold",
   },
 });
