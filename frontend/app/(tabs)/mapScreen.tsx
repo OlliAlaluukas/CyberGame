@@ -1,49 +1,84 @@
 import React from "react";
-import { View, ImageBackground, Image, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
+import { View, Text, ImageBackground, Image, StyleSheet, TouchableOpacity, ScrollView, Dimensions } from "react-native";
+
 
 export default function MapScreen() {
   return (
-    <ImageBackground
-      source={require("../../assets/images/background.jpg")}
-      style={styles.background}
-    >
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <TouchableOpacity style={[styles.iconContainer, { alignSelf: "flex-start" }]}>
-          <Image source={require("../../assets/images/password.jpg")} style={styles.icon} />
-        </TouchableOpacity>
+    <View style={styles.container}>
+      {/* Titolo fisso */}
+      <Text style={styles.title}>CyberMap</Text>
 
-        <TouchableOpacity style={[styles.iconContainer, { alignSelf: "flex-end" }]}>
-          <Image source={require("../../assets/images/phishing.jpg")} style={styles.icon} />
-        </TouchableOpacity>
+      {/* Mappa scrollabile */}
+      <ScrollView contentContainerStyle={{ height: 850 }}>
+        <ImageBackground
+          source={require("../../assets/images/background.jpg")}
+          style={styles.background}
+        >
+          {/* Icone posizionate manualmente */}
+          <TouchableOpacity style={[styles.iconContainer, styles.icon1]}>
+            <Image source={require("../../assets/images/password.png")} style={styles.icon} />
+          </TouchableOpacity>
 
-        <TouchableOpacity style={[styles.iconContainer, { alignSelf: "flex-start" }]}>
-          <Image source={require("../../assets/images/malware.jpg")} style={styles.icon} />
-        </TouchableOpacity>
+          <TouchableOpacity style={[styles.iconContainer, styles.icon2]}>
+            <Image source={require("../../assets/images/phishing.png")} style={styles.icon} />
+          </TouchableOpacity>
 
-        <TouchableOpacity style={[styles.iconContainer, { alignSelf: "flex-end" }]}>
-          <Image source={require("../../assets/images/firewall.jpg")} style={styles.icon} />
-        </TouchableOpacity>
+          <TouchableOpacity style={[styles.iconContainer, styles.icon3]}>
+            <Image source={require("../../assets/images/malware.png")} style={styles.icon} />
+          </TouchableOpacity>
+
+          <TouchableOpacity style={[styles.iconContainer, styles.icon4]}>
+            <Image source={require("../../assets/images/firewall.png")} style={styles.icon} />
+          </TouchableOpacity>
+        </ImageBackground>
       </ScrollView>
-    </ImageBackground>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  background: {
+  container: {
     flex: 1,
-    resizeMode: "cover",
   },
-  scroll: {
-    paddingVertical: 80,
-    alignItems: "center",
+  title: {
+    position: "absolute",
+    top: 60,
+    alignSelf: "center",
+    zIndex: 10, // ✅ resta sopra tutto
+    fontSize: 36,
+    fontWeight: "bold",
+    color: "#FFD700",
+    textAlign: "center",
+    textShadowColor: "#000",
+    textShadowOffset: { width: 2, height: 2 },
+    textShadowRadius: 6,
+  },
+  background: {
+    width: "100%",
+    height: 850,
   },
   iconContainer: {
-    paddingLeft: 10,
-    paddingRight: 10,
-    marginVertical: 20,
+    position: "absolute",
   },
   icon: {
-    width: 300,
-    height: 300,
+    width: 100,
+    height: 100,
+  },
+  // 📍 Posizioni relative alla mappa
+  icon1: {
+    top: 135,
+    right: 65,
+  },
+  icon2: {
+    top: 222,
+    left: 91,
+  },
+  icon3: {
+    top: 312,
+    right: 78,
+  },
+  icon4: {
+    top: 404,
+    left: 89,
   },
 });
