@@ -1,8 +1,35 @@
-import React from "react";
-import { View, Text, ImageBackground, Image, StyleSheet, TouchableOpacity, ScrollView, Dimensions, Pressable } from "react-native";
+import React, { useEffect, useState } from "react";
+import { View, Text, ImageBackground, Image, StyleSheet, ScrollView, Pressable } from "react-native";
+import { API_URL } from "../../constants/backendUrl";
 
+type Area = {
+  id: string;
+  name: string;
+  image: string;
+  x: number;
+  y: number;
+};
+
+// Local image map used instead of remote URLs from Firebase Storage.
+// Firebase Storage now requires a paid plan, so for now all images
+// are loaded directly from the project's assets folder.
+const imageMap: { [key: string]: any } = {
+  "password.png": require("../../assets/images/password.png"),
+  "phishing.png": require("../../assets/images/phishing.png"),
+  "malware.png": require("../../assets/images/malware.png"),
+  "firewall.png": require("../../assets/images/firewall.png"),
+};
 
 export default function MapScreen() {
+  const [areas, setAreas] = useState<Area[]>([]);
+
+  useEffect(() => {
+    fetch(`${API_URL}/areas`)
+      .then((res) => res.json())
+      .then((data) => setAreas(data))
+      .catch((err) => console.error("Error fetching areas:", err))
+  }, []);
+
   return (
     <View style={styles.container}>
       <Text style={styles.title}>CyberMap</Text>
@@ -12,21 +39,20 @@ export default function MapScreen() {
           source={require("../../assets/images/background.jpg")}
           style={styles.background}
         >
-          <Pressable style={[styles.iconContainer, styles.icon1]}>
-            <Image source={require("../../assets/images/password.png")} style={styles.icon} />
-          </Pressable>
+          
+          {areas.map((area) => (
+            <Pressable
+              key={area.id}
+              style={[styles.iconContainer, { top: area.y, left: area.x }]}
+              onPress={() => console.log(`Opening ${area.name}`)}
+            >
+              <Image
+                source={imageMap[area.image] || require("../../assets/images/password.png")}
+                style={styles.icon}
+              />
+            </Pressable>
+          ))}
 
-          <Pressable style={[styles.iconContainer, styles.icon2]}>
-            <Image source={require("../../assets/images/phishing.png")} style={styles.icon} />
-          </Pressable>
-
-          <Pressable style={[styles.iconContainer, styles.icon3]}>
-            <Image source={require("../../assets/images/malware.png")} style={styles.icon} />
-          </Pressable>
-
-          <Pressable style={[styles.iconContainer, styles.icon4]}>
-            <Image source={require("../../assets/images/firewall.png")} style={styles.icon} />
-          </Pressable>
         </ImageBackground>
       </ScrollView>
     </View>
@@ -61,21 +87,5 @@ const styles = StyleSheet.create({
   icon: {
     width: 100,
     height: 100,
-  },
-  icon1: {
-    top: 158,
-    left: 274,
-  },
-  icon2: {
-    top: 254,
-    left: 127,
-  },
-  icon3: {
-    top: 355,
-    left: 260,
-  },
-  icon4: {
-    top: 456,
-    left: 124,
   },
 });
