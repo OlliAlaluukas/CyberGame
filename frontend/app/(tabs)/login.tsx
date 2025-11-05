@@ -1,20 +1,60 @@
 import React, { useState } from "react";
-import { View, Text, TextInput, Button, StyleSheet, Alert, TouchableOpacity } from "react-native";
+import {
+  View,
+  Text,
+  TextInput,
+  Button,
+  StyleSheet,
+  Alert,
+  TouchableOpacity,
+  ActivityIndicator,
+} from "react-native";
 import { useRouter, Link } from "expo-router";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { API_URL } from "../../constants/backendUrl";
 
 export default function LoginScreen() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     if (!email || !password) {
       Alert.alert("Error", "Please fill in both fields.");
       return;
     }
 
-    Alert.alert("Success", `Logged in as ${email}`);
-    router.push("/"); // Navigate back to Home
+    setLoading(true);
+
+    try {
+      const response = await fetch(`${API_URL}/login/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const data = await response.json();
+      setLoading(false);
+
+      if (!response.ok) {
+        const message =
+          data.detail || data.error || "Login failed. Please try again.";
+        Alert.alert("Login Failed", message);
+        return;
+      }
+
+      //  Store token locally
+      await AsyncStorage.setItem("idToken", data.idToken);
+      await AsyncStorage.setItem("email", data.email);
+
+      Alert.alert("Success", `Welcome back, ${data.email}!`);
+      router.push("/"); // Go to home screen
+    } catch (error) {
+      setLoading(false);
+      console.error("Login error:", error);
+      Alert.alert("Error", "Could not connect to the server.");
+    }
   };
 
   return (
@@ -40,15 +80,18 @@ export default function LoginScreen() {
         onChangeText={setPassword}
       />
 
-      <View style={styles.buttonContainer}>
-        <Button title="Login" onPress={handleLogin} color="#00d4ff" />
-      </View>
+      {loading ? (
+        <ActivityIndicator size="large" color="#00d4ff" style={{ marginTop: 10 }} />
+      ) : (
+        <View style={styles.buttonContainer}>
+          <Button title="Login" onPress={handleLogin} color="#00d4ff" />
+        </View>
+      )}
 
       <View style={styles.buttonContainer}>
         <Button title="Back to Home" onPress={() => router.push("/")} color="#888" />
       </View>
 
-      {/* ✅ Link to Register screen */}
       <View style={styles.registerContainer}>
         <Text style={styles.registerText}>Don't have an account?</Text>
         <Link href="/register" asChild>
