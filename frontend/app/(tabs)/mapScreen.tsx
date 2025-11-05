@@ -8,6 +8,7 @@ type Area = {
   image: string;
   x: number;
   y: number;
+  locked: boolean;
 };
 
 // Local image map used instead of remote URLs from Firebase Storage.
@@ -43,13 +44,20 @@ export default function MapScreen() {
           {areas.map((area) => (
             <Pressable
               key={area.id}
+              disabled={area.locked} //disable click if locked
               style={[styles.iconContainer, { top: area.y, left: area.x }]}
               onPress={() => console.log(`Opening ${area.name}`)}
             >
               <Image
-                source={imageMap[area.image] || require("../../assets/images/password.png")}
+                source={imageMap[area.image] || require("../../assets/images/password.png")} //default
                 style={styles.icon}
               />
+              {area.locked && (
+                <Image
+                  source={require("../../assets/images/lock.png")}
+                  style={styles.lockIcon}
+                />
+              )}
             </Pressable>
           ))}
 
@@ -85,6 +93,11 @@ const styles = StyleSheet.create({
     position: "absolute",
   },
   icon: {
+    width: 100,
+    height: 100,
+  },
+  lockIcon: {
+    position: "absolute",
     width: 100,
     height: 100,
   },
