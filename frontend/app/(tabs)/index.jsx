@@ -1,11 +1,14 @@
-import { Link } from "expo-router";
+import { Link, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Button, FlatList, StyleSheet, Text, View } from "react-native";
 import { API_URL } from "../../constants/backendUrl";
+import { useAuth } from "@/context/AuthContext";
 
 export default function HomeScreen() {
   const [missions, setMissions] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { logout, user } = useAuth(); 
+  const router = useRouter();
 
   useEffect(() => {
     fetch(`${API_URL}/missions`)
@@ -14,6 +17,11 @@ export default function HomeScreen() {
       .catch((err) => console.error(err))
       .finally(() => setLoading(false));
   }, []);
+
+  const handleLogout = async () => {
+    await logout();
+    router.replace("/login"); // redirect to login after logout
+  };
 
   if (loading) {
     return (
@@ -43,10 +51,15 @@ export default function HomeScreen() {
           </View>
         )}
       />
+
+      
+{/* ✅ Logout button at the bottom */}
+      <View style={styles.logoutContainer}>
+        <Button title="Logout" onPress={handleLogout} color="#ff5555" />
+      </View>
     </View>
   );
 }
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
