@@ -12,12 +12,14 @@ import {
 import { useRouter, Link } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { API_URL } from "../../constants/backendUrl";
+import { useAuth } from "@/context/AuthContext";
 
 export default function LoginScreen() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const { login } = useAuth();
 
   const handleLogin = async () => {
     if (!email || !password) {
@@ -45,8 +47,7 @@ export default function LoginScreen() {
       }
 
       //  Store token locally
-      await AsyncStorage.setItem("idToken", data.idToken);
-      await AsyncStorage.setItem("email", data.email);
+      await login(data.idToken, data.email);
 
       Alert.alert("Success", `Welcome back, ${data.email}!`);
       router.push("/"); // Go to home screen

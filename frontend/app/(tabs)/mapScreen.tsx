@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, ImageBackground, Image, StyleSheet, ScrollView, Pressable } from "react-native";
 import { API_URL } from "../../constants/backendUrl";
+import { useAuth } from "@/context/AuthContext";
 
 type Area = {
   id: string;
@@ -23,6 +24,10 @@ const imageMap: { [key: string]: any } = {
 
 export default function MapScreen() {
   const [areas, setAreas] = useState<Area[]>([]);
+  
+  // Example on how to use AuthContext
+  const { user } = useAuth();
+  console.log(user)
 
   useEffect(() => {
     fetch(`${API_URL}/areas`)
