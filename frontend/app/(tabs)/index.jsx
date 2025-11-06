@@ -8,7 +8,6 @@ export default function HomeScreen() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    console.log("Fetching from:", API_URL + "/missions");
     fetch(`${API_URL}/missions`)
       .then((res) => res.json())
       .then((data) => setMissions(data))

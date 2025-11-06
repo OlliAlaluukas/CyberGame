@@ -21,8 +21,20 @@ app.include_router(login_router)
 def read_root():
     return {"message": "Welcome to CyberQuest API!"}
 
+# Just a demo
 @app.get("/missions")
 def get_missions():
     missions_ref = db.collection("missions")
     docs = missions_ref.stream()
     return [{"id": doc.id, **doc.to_dict()} for doc in docs]
+
+
+@app.get("/areas")
+def get_zones():
+    areas_ref = db.collection("areas").order_by("order").stream()
+    areas = []
+    for doc in areas_ref:
+        area = doc.to_dict()
+        area["id"] = doc.id
+        areas.append(area)
+    return areas
