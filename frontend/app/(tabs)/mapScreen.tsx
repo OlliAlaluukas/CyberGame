@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, ImageBackground, Image, StyleSheet, ScrollView, Pressable } from "react-native";
+import { View, Text, ImageBackground, Image, StyleSheet, ScrollView, Pressable, ActivityIndicator } from "react-native";
 import { API_URL } from "../../constants/backendUrl";
+import { useAuth } from "@/context/AuthContext";
+import { useRouter } from "expo-router";
+import ProtectedRoute from "@/components/ProtectedRoute";
 
 type Area = {
   id: string;
@@ -23,6 +26,10 @@ const imageMap: { [key: string]: any } = {
 
 export default function MapScreen() {
   const [areas, setAreas] = useState<Area[]>([]);
+  
+  // Example on how to use AuthContext
+  const { user } = useAuth();
+  console.log(user)
 
   useEffect(() => {
     fetch(`${API_URL}/areas`)
@@ -30,8 +37,9 @@ export default function MapScreen() {
       .then((data) => setAreas(data))
       .catch((err) => console.error("Error fetching areas:", err))
   }, []);
-
+  // ProtectedRoute redirects to login if user is not logged in, remove <ProtectedRoute> and </ProtectedRoute> to allow access to mapScreen without logging in
   return (
+  <ProtectedRoute>
     <View style={styles.container}>
       <Text style={styles.title}>CyberMap</Text>
 
@@ -64,6 +72,7 @@ export default function MapScreen() {
         </ImageBackground>
       </ScrollView>
     </View>
+  </ProtectedRoute>   
   );
 }
 

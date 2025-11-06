@@ -1,21 +1,21 @@
 from fastapi import FastAPI
 from app.firebase_client import db
 from fastapi.middleware.cors import CORSMiddleware
+from app.register import router as register_router
+from app.login import router as login_router
 
 app = FastAPI()
 
-# Enable CORS (Cross-Origin Resource Sharing)
-# This allows our frontend (React Native app) to communicate with the FastAPI backend.
-# Without it, the browser or mobile environment would block requests for security reasons.
-# In development, we allow all origins ("*"), but in production we should restrict this
-# to our actual frontend domain 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["*"],  # or restrict to your Expo dev IP
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(register_router)
+app.include_router(login_router)
 
 @app.get("/")
 def read_root():
