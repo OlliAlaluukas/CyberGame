@@ -2,8 +2,8 @@ import React, { useEffect, useState } from "react";
 import { View, Text, ImageBackground, Image, StyleSheet, ScrollView, Pressable, ActivityIndicator } from "react-native";
 import { API_URL } from "../../constants/backendUrl";
 import { useAuth } from "@/context/AuthContext";
-import { useRouter } from "expo-router";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { router } from "expo-router";
 
 type Area = {
   id: string;
@@ -54,7 +54,7 @@ export default function MapScreen() {
               key={area.id}
               disabled={area.locked} //disable click if locked
               style={[styles.iconContainer, { top: area.y, left: area.x }]}
-              onPress={() => console.log(`Opening ${area.name}`)}
+              onPress={() => router.push(`../games/PasswordMemoryGame?areaId=${area.id}`)}
             >
               <Image
                 source={imageMap[area.image] || require("../../assets/images/password.png")} //default

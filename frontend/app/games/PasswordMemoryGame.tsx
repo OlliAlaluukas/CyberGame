@@ -1,0 +1,198 @@
+// frontend/app/games/PasswordMemoryGame.tsx
+import React, { useEffect, useMemo, useState } from "react";
+import {View, Text, TouchableOpacity, StyleSheet, FlatList, Dimensions, Alert, ActivityIndicator,} from "react-native";
+import { API_URL } from "../../constants/backendUrl";
+import { useLocalSearchParams, router } from "expo-router";
+const { areaId } = useLocalSearchParams();
+
+type Card = {
+  id: string;
+  key: string; 
+  label: string; 
+  flipped?: boolean;
+  matched?: boolean;
+};
+
+const PAIRS = [
+  { key: "symbols", labelA: "Use symbols", labelB: "@ # $ % ? !" },
+  { key: "length", labelA: "Long password", labelB: ">= 12 chars" },
+  { key: "uniq", labelA: "Don't reuse", labelB: "Unique per site" },
+  { key: "mix", labelA: "Mix cases", labelB: "Lower + UPPER + numbers" },
+];
+
+function shuffle<T>(arr: T[]) {
+  return arr
+    .map((a) => ({ sort: Math.random(), value: a }))
+    .sort((a, b) => a.sort - b.sort)
+    .map((a) => a.value);
+}
+
+export default function PasswordMemoryGame() {
+
+  const [cards, setCards] = useState<Card[]>([]);
+  const [first, setFirst] = useState<number | null>(null);
+  const [second, setSecond] = useState<number | null>(null);
+  const [lock, setLock] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  
+  useEffect(() => {
+    const deck: Card[] = [];
+    PAIRS.forEach((p, idx) => {
+      deck.push({ id: `${idx}-A`, key: p.key, label: p.labelA });
+      deck.push({ id: `${idx}-B`, key: p.key, label: p.labelB });
+    });
+    setCards(shuffle(deck));
+  }, []);
+
+  
+  useEffect(() => {
+    if (first === null || second === null) return;
+    if (first === second) {
+      setSecond(null);
+      return;
+    }
+    const c1 = cards[first];
+    const c2 = cards[second];
+    if (!c1 || !c2) return;
+
+    setLock(true);
+    if (c1.key === c2.key) {
+      setCards((prev) =>
+        prev.map((c, i) =>
+          i === first || i === second ? { ...c, matched: true, flipped: true } : c
+        )
+      );
+      setTimeout(() => {
+        setFirst(null);
+        setSecond(null);
+        setLock(false);
+      }, 600);
+    } else {
+      setCards((prev) =>
+        prev.map((c, i) =>
+          i === first || i === second ? { ...c, flipped: true } : c
+        )
+      );
+      setTimeout(() => {
+        setCards((prev) =>
+          prev.map((c, i) =>
+            i === first || i === second ? { ...c, flipped: false } : c
+          )
+        );
+        setFirst(null);
+        setSecond(null);
+        setLock(false);
+      }, 900);
+    }
+  }, [first, second]);
+
+  const remaining = useMemo(() => cards.filter((c) => !c.matched).length, [cards]);
+
+  async function handleComplete() {
+    if (!areaId) {
+      Alert.alert("Completed!", "You completed the memory game.");
+      router.back();
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_URL}/areas/${areaId}/unlock`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      });
+      if (!res.ok) throw new Error("Unlock request failed");
+      Alert.alert("Area unlocked!", "Password City is now unlocked on the map.");
+      router.back();
+    } catch (err) {
+      console.error(err);
+      Alert.alert("Error", "Could not unlock area. Try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+
+  const onCardPress = (index: number) => {
+    if (lock) return;
+    const c = cards[index];
+    if (c.matched || c.flipped) return;
+    setCards((prev) => prev.map((card, i) => (i === index ? { ...card, flipped: true } : card)));
+    if (first === null) setFirst(index);
+    else if (second === null) setSecond(index);
+  };
+
+  useEffect(() => {
+    if (cards.length > 0 && remaining === 0) {
+      setTimeout(() => handleComplete(), 700);
+    }
+  }, [remaining, cards]);
+
+  const numColumns = 4;
+  const { width } = Dimensions.get("window");
+  const totalMargin = 6 * 2 * numColumns; 
+  const tileSize = Math.floor((width - 32 - totalMargin) / numColumns);
+
+  const renderItem = ({ item, index }: { item: Card; index: number }) => {
+    return (
+      <TouchableOpacity
+        key={item.id}
+        onPress={() => onCardPress(index)}
+        activeOpacity={0.8}
+        style={[styles.card, { width: tileSize, height: tileSize }]}
+        disabled={item.matched}
+      >
+        <View style={[styles.cardInner, item.flipped || item.matched ? styles.cardFront : styles.cardBack]}>
+          <Text style={styles.cardText}>{item.flipped || item.matched ? item.label : "?"}</Text>
+        </View>
+      </TouchableOpacity>
+    );
+  };
+
+  return (
+    <View style={styles.screen}>
+      <Text style={styles.title}>Password Memory</Text>
+      <Text style={styles.subtitle}>Find matching pairs of password tips</Text>
+
+      <View style={styles.board}>
+        <FlatList
+          data={cards}
+          renderItem={renderItem}
+          keyExtractor={(c) => c.id}
+          numColumns={numColumns}
+          scrollEnabled={false}
+        />
+      </View>
+
+      {loading && (
+        <View style={styles.loadingOverlay}>
+          <ActivityIndicator size="large" color="#fff" />
+          <Text style={{ color: "#fff", marginTop: 8 }}>Unlocking area...</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, padding: 16, backgroundColor: "#0e1628", alignItems: "center" },
+  title: { color: "#FFD700", fontSize: 28, fontWeight: "bold", marginTop: 20 },
+  subtitle: { color: "#ccc", marginBottom: 12 },
+  board: { marginTop: 8, width: "100%", alignItems: "center" },
+  card: { margin: 6, borderRadius: 8, overflow: "hidden" },
+  cardInner: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cardBack: { backgroundColor: "#182847" },
+  cardFront: { backgroundColor: "#27406a" },
+  cardText: { color: "#fff", fontSize: 14, textAlign: "center", padding: 6 },
+  loadingOverlay: {
+    position: "absolute",
+    top: "45%",
+    left: 0,
+    right: 0,
+    alignItems: "center",
+  },
+});

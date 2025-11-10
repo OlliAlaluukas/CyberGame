@@ -3,6 +3,7 @@ from app.firebase_client import db
 from fastapi.middleware.cors import CORSMiddleware
 from app.register import router as register_router
 from app.login import router as login_router
+from .areas import router as areas_router
 
 app = FastAPI()
 
@@ -16,6 +17,7 @@ app.add_middleware(
 
 app.include_router(register_router)
 app.include_router(login_router)
+app.include_router(areas_router)
 
 @app.get("/")
 def read_root():
@@ -29,12 +31,3 @@ def get_missions():
     return [{"id": doc.id, **doc.to_dict()} for doc in docs]
 
 
-@app.get("/areas")
-def get_zones():
-    areas_ref = db.collection("areas").order_by("order").stream()
-    areas = []
-    for doc in areas_ref:
-        area = doc.to_dict()
-        area["id"] = doc.id
-        areas.append(area)
-    return areas
