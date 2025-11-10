@@ -14,10 +14,18 @@ type Card = {
 };
 
 const PAIRS = [
-  { key: "symbols", labelA: "Use symbols", labelB: "@ # $ % ? !" },
-  { key: "length", labelA: "Long password", labelB: ">= 12 chars" },
-  { key: "uniq", labelA: "Don't reuse", labelB: "Unique per site" },
-  { key: "mix", labelA: "Mix cases", labelB: "Lower + UPPER + numbers" },
+  { key: "symbols", labelA: "Symbols ✨", labelB: "@#$%" },
+  { key: "length", labelA: "Length 📏", labelB: "≥12 chars" },
+  { key: "reuse", labelA: "Unique 🔑", labelB: "Never reuse passwords" },
+  { key: "personal", labelA: "No personal info 🚫", labelB: "Avoid obvious info" },
+  { key: "mix", labelA: "Mix Cases 🔠", labelB: "Use lowercase + UPPER + numbers" },
+  { key: "2fa", labelA: "2FA 🔐", labelB: "Enable two-factor authentication" },
+  { key: "change", labelA: "Update 🔄", labelB: "Change passwords regularly" },
+  { key: "privacy", labelA: "Keep secret 🤫", labelB: "Store passwords safely" },
+  { key: "sequential", labelA: "Sequence ❌", labelB: "Avoid sequential chars" },
+  { key: "random", labelA: "Random 🎲", labelB: "Generate random passwords" },
+  { key: "passwordManager", labelA: "Manager 📂", labelB: "Use a password manager" },
+  { key: "acronyms", labelA: "Acronyms 🔤", labelB: "Use acronyms & substitutions" },
 ];
 
 function shuffle<T>(arr: T[]) {
@@ -143,7 +151,11 @@ export default function PasswordMemoryGame() {
         disabled={item.matched}
       >
         <View style={[styles.cardInner, item.flipped || item.matched ? styles.cardFront : styles.cardBack]}>
-          <Text style={styles.cardText}>{item.flipped || item.matched ? item.label : "?"}</Text>
+          <Text
+            style={styles.cardText}   
+          >
+            {item.flipped || item.matched ? item.label : "?"}
+          </Text>
         </View>
       </TouchableOpacity>
     );
@@ -175,19 +187,50 @@ export default function PasswordMemoryGame() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, padding: 16, backgroundColor: "#0e1628", alignItems: "center" },
-  title: { color: "#FFD700", fontSize: 28, fontWeight: "bold", marginTop: 20 },
-  subtitle: { color: "#ccc", marginBottom: 12 },
-  board: { marginTop: 8, width: "100%", alignItems: "center" },
-  card: { margin: 6, borderRadius: 8, overflow: "hidden" },
+  screen: { 
+    flex: 1, 
+    padding: 16, 
+    backgroundColor: "#0e1628", 
+    alignItems: "center" 
+  },
+  title: { 
+    color: "#FFD700", 
+    fontSize: 28, 
+    fontWeight: "bold", 
+    marginTop: 20 
+  },
+  subtitle: { 
+    color: "#ccc", 
+    marginBottom: 12 
+  },
+  board: { 
+    marginTop: 8, 
+    width: "100%", 
+    alignItems: "center" 
+  },
+  card: { 
+    margin: 6, 
+    borderRadius: 8, 
+    overflow: "hidden" 
+  },
   cardInner: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
   },
-  cardBack: { backgroundColor: "#182847" },
-  cardFront: { backgroundColor: "#27406a" },
-  cardText: { color: "#fff", fontSize: 14, textAlign: "center", padding: 6 },
+  cardBack: { 
+    backgroundColor: "#182847" 
+  },
+  cardFront: { 
+    backgroundColor: "#27406a" 
+  },
+  cardText: { 
+    color: "#fff", 
+    fontSize: 9, 
+    textAlign: "center", 
+    padding: 6,
+    flexWrap: "nowrap"
+  },
   loadingOverlay: {
     position: "absolute",
     top: "45%",
