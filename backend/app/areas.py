@@ -16,7 +16,8 @@ def get_areas():
 
 @router.post("/{area_id}/unlock")
 def unlock_area(area_id: str):
-    doc_ref = db.collection("zones").document(area_id)
+    print("Received unlock request for:", area_id)
+    doc_ref = db.collection("areas").document(area_id)
     if not doc_ref.get().exists:
         raise HTTPException(status_code=404, detail="Area not found")
     doc_ref.update({"locked": False})

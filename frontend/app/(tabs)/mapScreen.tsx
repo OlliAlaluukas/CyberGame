@@ -32,7 +32,7 @@ export default function MapScreen() {
   console.log(user)
 
   useEffect(() => {
-    fetch(`${API_URL}/areas`)
+    fetch(`${API_URL}/areas/`)
       .then((res) => res.json())
       .then((data) => setAreas(data))
       .catch((err) => console.error("Error fetching areas:", err))
@@ -54,7 +54,7 @@ export default function MapScreen() {
               key={area.id}
               disabled={area.locked} //disable click if locked
               style={[styles.iconContainer, { top: area.y, left: area.x }]}
-              onPress={() => router.push(`../games/PasswordMemoryGame?areaId=${area.id}`)}
+              onPress={() => router.push(`../games/memory/${area.id}`)}
             >
               <Image
                 source={imageMap[area.image] || require("../../assets/images/password.png")} //default

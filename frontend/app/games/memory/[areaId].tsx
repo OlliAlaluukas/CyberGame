@@ -1,9 +1,9 @@
 // frontend/app/games/PasswordMemoryGame.tsx
 import React, { useEffect, useMemo, useState } from "react";
-import {View, Text, TouchableOpacity, StyleSheet, FlatList, Dimensions, Alert, ActivityIndicator,} from "react-native";
-import { API_URL } from "../../constants/backendUrl";
+import {View, Text, TouchableOpacity, StyleSheet, FlatList, Dimensions, Alert} from "react-native";
+import { API_URL } from "../../../constants/backendUrl";
 import { useLocalSearchParams, router } from "expo-router";
-const { areaId } = useLocalSearchParams();
+
 
 type Card = {
   id: string;
@@ -15,17 +15,17 @@ type Card = {
 
 const PAIRS = [
   { key: "symbols", labelA: "Symbols ✨", labelB: "@#$%" },
-  { key: "length", labelA: "Length 📏", labelB: "≥12 chars" },
-  { key: "reuse", labelA: "Unique 🔑", labelB: "Never reuse passwords" },
-  { key: "personal", labelA: "No personal info 🚫", labelB: "Avoid obvious info" },
-  { key: "mix", labelA: "Mix Cases 🔠", labelB: "Use lowercase + UPPER + numbers" },
-  { key: "2fa", labelA: "2FA 🔐", labelB: "Enable two-factor authentication" },
-  { key: "change", labelA: "Update 🔄", labelB: "Change passwords regularly" },
-  { key: "privacy", labelA: "Keep secret 🤫", labelB: "Store passwords safely" },
-  { key: "sequential", labelA: "Sequence ❌", labelB: "Avoid sequential chars" },
-  { key: "random", labelA: "Random 🎲", labelB: "Generate random passwords" },
-  { key: "passwordManager", labelA: "Manager 📂", labelB: "Use a password manager" },
-  { key: "acronyms", labelA: "Acronyms 🔤", labelB: "Use acronyms & substitutions" },
+  // { key: "length", labelA: "Length 📏", labelB: "≥12 chars" },
+  // { key: "reuse", labelA: "Unique 🔑", labelB: "Never reuse passwords" },
+  // { key: "personal", labelA: "No personal info 🚫", labelB: "Avoid obvious info" },
+  // { key: "mix", labelA: "Mix Cases 🔠", labelB: "Use lowercase + UPPER + numbers" },
+  // { key: "2fa", labelA: "2FA 🔐", labelB: "Enable two-factor authentication" },
+  // { key: "change", labelA: "Update 🔄", labelB: "Change passwords regularly" },
+  // { key: "privacy", labelA: "Keep secret 🤫", labelB: "Store passwords safely" },
+  // { key: "sequential", labelA: "Sequence ❌", labelB: "Avoid sequential chars" },
+  // { key: "random", labelA: "Random 🎲", labelB: "Generate random passwords" },
+  // { key: "passwordManager", labelA: "Manager 📂", labelB: "Use a password manager" },
+  // { key: "acronyms", labelA: "Acronyms 🔤", labelB: "Use acronyms & substitutions" },
 ];
 
 function shuffle<T>(arr: T[]) {
@@ -36,12 +36,11 @@ function shuffle<T>(arr: T[]) {
 }
 
 export default function PasswordMemoryGame() {
-
+  const { areaId } = useLocalSearchParams();
   const [cards, setCards] = useState<Card[]>([]);
   const [first, setFirst] = useState<number | null>(null);
   const [second, setSecond] = useState<number | null>(null);
   const [lock, setLock] = useState(false);
-  const [loading, setLoading] = useState(false);
 
   
   useEffect(() => {
@@ -98,27 +97,69 @@ export default function PasswordMemoryGame() {
   const remaining = useMemo(() => cards.filter((c) => !c.matched).length, [cards]);
 
   async function handleComplete() {
-    if (!areaId) {
-      Alert.alert("Completed!", "You completed the memory game.");
-      router.back();
-      return;
-    }
-    setLoading(true);
     try {
-      const res = await fetch(`${API_URL}/areas/${areaId}/unlock`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-      });
-      if (!res.ok) throw new Error("Unlock request failed");
-      Alert.alert("Area unlocked!", "Password City is now unlocked on the map.");
-      router.back();
+      // 1. Fetch all areas
+      const resAreas = await fetch(`${API_URL}/areas/`);
+      if (!resAreas.ok) throw new Error("Failed to fetch areas");
+      const areas: { id: string; name: string; order: number; locked: boolean }[] =
+        await resAreas.json();
+
+      // 2. Find current area
+      const currentArea = areas.find((a) => a.id === areaId?.toString());
+      if (!currentArea) throw new Error("Current area not found");
+
+      // 3. Show the completion alert first
+      Alert.alert(
+        "Completed!",
+        `You completed ${currentArea.name}`,
+        [
+          {
+            text: "OK",
+            onPress: async () => {
+              try {
+                // 4. Find next area
+                const nextArea = areas
+                  .filter((a) => a.order > currentArea.order)
+                  .sort((a, b) => a.order - b.order)[0];
+
+                if (!nextArea) {
+                  Alert.alert("Completed!", "You completed all areas!", [
+                    { text: "OK", onPress: () => router.back() },
+                  ]);
+                  return;
+                }
+
+                // 5. Unlock next area
+                // TODO: what if it is already unlocked?
+                const unlockRes = await fetch(`${API_URL}/areas/${nextArea.id}/unlock/`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                });
+                if (!unlockRes.ok) throw new Error("Unlock request failed");
+
+                // 6. go back and Show success alert
+                // TODO: the image is not updated
+                router.back();
+                Alert.alert(
+                  "Area unlocked!",
+                  `${nextArea.name} is now unlocked on the map.`,
+                  [{ text: "OK" }]
+                );
+              } catch (err) {
+                console.error(err);
+                Alert.alert("Error", "Could not unlock next area. Try again.");
+              }
+            },
+          },
+        ]
+      );
     } catch (err) {
       console.error(err);
-      Alert.alert("Error", "Could not unlock area. Try again.");
-    } finally {
-      setLoading(false);
+      Alert.alert("Error", "Could not fetch areas.");
     }
   }
+
+
 
 
   const onCardPress = (index: number) => {
@@ -176,12 +217,6 @@ export default function PasswordMemoryGame() {
         />
       </View>
 
-      {loading && (
-        <View style={styles.loadingOverlay}>
-          <ActivityIndicator size="large" color="#fff" />
-          <Text style={{ color: "#fff", marginTop: 8 }}>Unlocking area...</Text>
-        </View>
-      )}
     </View>
   );
 }
