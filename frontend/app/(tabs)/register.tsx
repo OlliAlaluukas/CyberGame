@@ -45,6 +45,7 @@ export default function RegisterScreen() {
         placeholderTextColor="#aaa"
         value={email}
         onChangeText={setEmail}
+        keyboardType="email-address"
         autoCapitalize="none"
       />
       <TextInput

@@ -1,9 +1,10 @@
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, EmailStr
 import firebase_admin
-from firebase_admin import auth, credentials
+from firebase_admin import auth, credentials, firestore
 import os
 from dotenv import load_dotenv
+from app.firebase_client import db
 
 # Load environment variables
 load_dotenv()
@@ -32,6 +33,13 @@ async def register_user(request: RegisterRequest):
             email=request.email,
             password=request.password
         )
+        # Add user to firestore db
+        user_data = {
+            "email": request.email,
+            "uid": user.uid,
+            "createdAt": firestore.SERVER_TIMESTAMP,           
+        }
+        db.collection("users").document(user.uid).set(user_data)
 
         return {
             "message": "User registered successfully",
@@ -45,11 +53,7 @@ async def register_user(request: RegisterRequest):
             detail="Email already in use."
         )
 
-    except auth.InvalidPasswordError:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Password is invalid or too short (must be ≥ 6 chars)."
-        )
+    
 
     except Exception as e:
         raise HTTPException(
