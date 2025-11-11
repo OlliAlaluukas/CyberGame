@@ -107,17 +107,17 @@ export default function memory() {
 
   async function handleComplete() {
     try {
-      // 1. Fetch all areas
+      // 1. Fetch all areas 
       const resAreas = await fetch(`${API_URL}/areas/`);
       if (!resAreas.ok) throw new Error("Failed to fetch areas");
-      const areas: { id: string; name: string; order: number; locked: boolean }[] =
-        await resAreas.json();
+      const areas: { id: string; name: string; order: number; locked: boolean }[] = await resAreas.json();
 
       // 2. Find current area
-      const currentArea = areas.find((a) => a.id === areaId?.toString());
-      if (!currentArea) throw new Error("Current area not found");
+      const currentIndex = areas.findIndex( (a) => a.id === areaId?.toString());
+      if (currentIndex === -1) throw new Error("Current area not found");
+      const currentArea = areas[currentIndex];
 
-      // 3. Show the completion alert first
+      // 3. Show the completion alert
       Alert.alert(
         "Completed!",
         `You completed ${currentArea.name}`,
@@ -127,9 +127,7 @@ export default function memory() {
             onPress: async () => {
               try {
                 // 4. Find next area
-                const nextArea = areas
-                  .filter((a) => a.order > currentArea.order)
-                  .sort((a, b) => a.order - b.order)[0];
+                const nextArea = areas[currentIndex + 1];
 
                 if (!nextArea) {
                   Alert.alert("Completed!", "You completed all areas!", [
