@@ -14,6 +14,19 @@ def get_areas():
         areas.append(area)
     return areas
 
+
+@router.get("/{area_id}") 
+def get_area(area_id: str):
+    doc_ref = db.collection("areas").document(area_id)
+    doc = doc_ref.get()
+
+    if not doc.exists:
+        raise HTTPException(status_code=404, detail="Area not found")
+
+    area = doc.to_dict()
+    area["id"] = doc.id
+    return area
+
 @router.post("/{area_id}/unlock")
 def unlock_area(area_id: str):
     doc_ref = db.collection("areas").document(area_id)

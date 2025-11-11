@@ -26,29 +26,40 @@ export default function memory() {
   const [first, setFirst] = useState<number | null>(null);
   const [second, setSecond] = useState<number | null>(null);
   const [lock, setLock] = useState(false);
+  const [areaName, setAreaName] = useState<string>("Password Memory");
 
   
   useEffect(() => {
-    async function fetchCards() {
+    async function fetchAreaAndCards() {
       try {
-        const res = await fetch(`${API_URL}/areas/${areaId}/cards`);
-        if (!res.ok) throw new Error("Failed to fetch cards");
-        const data = await res.json();
+        if (!areaId) return;
+
+        // 1. Fetch area name
+        const res = await fetch(`${API_URL}/areas/${areaId}`);
+        const area = await res.json();
+        setAreaName(area.name);
+
+
+        // 2. Fetch cards for this area
+        const resCards = await fetch(`${API_URL}/areas/${areaId}/cards`);
+        if (!resCards.ok) throw new Error("Failed to fetch cards");
+        const cardsData: { key: string; labelA: string; labelB: string }[] = await resCards.json();
 
         const deck: Card[] = [];
-        data.forEach((p: { key: string; labelA: string; labelB: string }) => {
+        cardsData.forEach((p) => {
           deck.push({ id: `${p.key}-A`, key: p.key, label: p.labelA });
           deck.push({ id: `${p.key}-B`, key: p.key, label: p.labelB });
         });
         setCards(shuffle(deck));
+
       } catch (err) {
         console.error(err);
-        Alert.alert("Error", "Could not load cards for this area.");
       }
     }
 
-    if (areaId) fetchCards();
+    fetchAreaAndCards();
   }, [areaId]);
+
 
   
   useEffect(() => {
@@ -158,8 +169,6 @@ export default function memory() {
   }
 
 
-
-
   const onCardPress = (index: number) => {
     if (lock) return;
     const c = cards[index];
@@ -202,8 +211,8 @@ export default function memory() {
 
   return (
     <View style={styles.screen}>
-      <Text style={styles.title}>Password Memory</Text>
-      <Text style={styles.subtitle}>Find matching pairs of password tips</Text>
+      <Text style={styles.title}>{areaName} Memory</Text>
+      <Text style={styles.subtitle}>Find matching pairs</Text>
 
       <View style={styles.board}>
         <FlatList
