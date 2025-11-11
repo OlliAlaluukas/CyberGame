@@ -1,4 +1,4 @@
-// frontend/app/games/PasswordMemoryGame.tsx
+
 import React, { useEffect, useMemo, useState } from "react";
 import {View, Text, TouchableOpacity, StyleSheet, FlatList, Dimensions, Alert} from "react-native";
 import { API_URL } from "../../../constants/backendUrl";
@@ -13,21 +13,6 @@ type Card = {
   matched?: boolean;
 };
 
-const PAIRS = [
-  { key: "symbols", labelA: "Symbols ✨", labelB: "@#$%" },
-  // { key: "length", labelA: "Length 📏", labelB: "≥12 chars" },
-  // { key: "reuse", labelA: "Unique 🔑", labelB: "Never reuse passwords" },
-  // { key: "personal", labelA: "No personal info 🚫", labelB: "Avoid obvious info" },
-  // { key: "mix", labelA: "Mix Cases 🔠", labelB: "Use lowercase + UPPER + numbers" },
-  // { key: "2fa", labelA: "2FA 🔐", labelB: "Enable two-factor authentication" },
-  // { key: "change", labelA: "Update 🔄", labelB: "Change passwords regularly" },
-  // { key: "privacy", labelA: "Keep secret 🤫", labelB: "Store passwords safely" },
-  // { key: "sequential", labelA: "Sequence ❌", labelB: "Avoid sequential chars" },
-  // { key: "random", labelA: "Random 🎲", labelB: "Generate random passwords" },
-  // { key: "passwordManager", labelA: "Manager 📂", labelB: "Use a password manager" },
-  // { key: "acronyms", labelA: "Acronyms 🔤", labelB: "Use acronyms & substitutions" },
-];
-
 function shuffle<T>(arr: T[]) {
   return arr
     .map((a) => ({ sort: Math.random(), value: a }))
@@ -35,7 +20,7 @@ function shuffle<T>(arr: T[]) {
     .map((a) => a.value);
 }
 
-export default function PasswordMemoryGame() {
+export default function memory() {
   const { areaId } = useLocalSearchParams();
   const [cards, setCards] = useState<Card[]>([]);
   const [first, setFirst] = useState<number | null>(null);
@@ -44,13 +29,26 @@ export default function PasswordMemoryGame() {
 
   
   useEffect(() => {
-    const deck: Card[] = [];
-    PAIRS.forEach((p, idx) => {
-      deck.push({ id: `${idx}-A`, key: p.key, label: p.labelA });
-      deck.push({ id: `${idx}-B`, key: p.key, label: p.labelB });
-    });
-    setCards(shuffle(deck));
-  }, []);
+    async function fetchCards() {
+      try {
+        const res = await fetch(`${API_URL}/areas/${areaId}/cards`);
+        if (!res.ok) throw new Error("Failed to fetch cards");
+        const data = await res.json();
+
+        const deck: Card[] = [];
+        data.forEach((p: { key: string; labelA: string; labelB: string }) => {
+          deck.push({ id: `${p.key}-A`, key: p.key, label: p.labelA });
+          deck.push({ id: `${p.key}-B`, key: p.key, label: p.labelB });
+        });
+        setCards(shuffle(deck));
+      } catch (err) {
+        console.error(err);
+        Alert.alert("Error", "Could not load cards for this area.");
+      }
+    }
+
+    if (areaId) fetchCards();
+  }, [areaId]);
 
   
   useEffect(() => {
@@ -232,11 +230,14 @@ const styles = StyleSheet.create({
     color: "#FFD700", 
     fontSize: 28, 
     fontWeight: "bold", 
-    marginTop: 20 
+    marginTop: 50,
+    textShadowColor: "#000",
+    textShadowOffset: { width: 2, height: 2 },
+    textShadowRadius: 6,
   },
   subtitle: { 
     color: "#ccc", 
-    marginBottom: 12 
+    marginBottom: 50 
   },
   board: { 
     marginTop: 8, 
