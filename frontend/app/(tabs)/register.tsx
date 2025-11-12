@@ -6,13 +6,15 @@ import { router } from "expo-router";
 export default function RegisterScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleRegister = async () => {
     if (!email || !password) {
       Alert.alert("Error", "Please fill out all fields");
       return;
     }
-
+    
+    setLoading(true);
     try {
       const response = await fetch(`${API_URL}/register/`, {
         method: "POST",
@@ -25,14 +27,20 @@ export default function RegisterScreen() {
       const data = await response.json();
 
       if (response.ok) {
-        Alert.alert("Success", "Registration successful!");
+        Alert.alert("Success", "Account created successfully!");
         router.push("/login");
       } else {
-        Alert.alert("Error", data.detail || "Registration failed");
+        const message =
+          data.detail === "EMAIL_EXISTS"
+            ? "This email is already in use."
+            : data.detail || "Registration failed.";
+        Alert.alert("Error", message);
       }
     } catch (error) {
       console.error("Error during registration:", error);
-      Alert.alert("Error", "Could not connect to server");
+      Alert.alert("Error", "Could not connect to server.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -45,6 +53,7 @@ export default function RegisterScreen() {
         placeholderTextColor="#aaa"
         value={email}
         onChangeText={setEmail}
+        keyboardType="email-address"
         autoCapitalize="none"
       />
       <TextInput
