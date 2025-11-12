@@ -1,9 +1,9 @@
 
 import React, { useEffect, useMemo, useState } from "react";
-import {View, Text, TouchableOpacity, StyleSheet, FlatList, Dimensions, Alert} from "react-native";
+import {View, Text, TouchableOpacity, StyleSheet, FlatList, Dimensions, Alert, ImageBackground, Image} from "react-native";
 import { API_URL } from "../../../constants/backendUrl";
 import { useLocalSearchParams, router } from "expo-router";
-
+const cardBackImage = require("../../../assets/images/backCards.png");
 
 type Card = {
   id: string;
@@ -28,7 +28,6 @@ export default function memory() {
   const [lock, setLock] = useState(false);
   const [areaName, setAreaName] = useState<string>("Password Memory");
 
-  
   useEffect(() => {
     async function fetchAreaAndCards() {
       try {
@@ -188,6 +187,8 @@ export default function memory() {
   const tileSize = Math.floor((width - 32 - totalMargin) / numColumns);
 
   const renderItem = ({ item, index }: { item: Card; index: number }) => {
+    const isFlipped = item.flipped || item.matched;
+
     return (
       <TouchableOpacity
         key={item.id}
@@ -196,12 +197,28 @@ export default function memory() {
         style={[styles.card, { width: tileSize, height: tileSize }]}
         disabled={item.matched}
       >
-        <View style={[styles.cardInner, item.flipped || item.matched ? styles.cardFront : styles.cardBack]}>
-          <Text
-            style={styles.cardText}   
+        <View 
+          style={[
+            styles.cardInner, 
+            isFlipped ? styles.cardFront : styles.cardBack
+          ]}
+        >
+          <Image
+            source={cardBackImage}
+            style={[
+              styles.cardBackImage,
+              { opacity: isFlipped ? 0 : 1 }
+            ]}
+            resizeMode="cover"
+            fadeDuration={0} 
+          />
+
+          <Text 
+            style={styles.cardText}
           >
-            {item.flipped || item.matched ? item.label : "?"}
+            {isFlipped? item.label : " "}
           </Text>
+
         </View>
       </TouchableOpacity>
     );
@@ -253,7 +270,7 @@ const styles = StyleSheet.create({
   },
   card: { 
     margin: 6, 
-    borderRadius: 8, 
+    borderRadius: 5, 
     overflow: "hidden" 
   },
   cardInner: {
@@ -280,5 +297,13 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     alignItems: "center",
+  },
+  cardBackImage: {
+    position: 'absolute', // Si sovrappone al genitore
+    top: 0,
+    left: 0,
+    width: '100%',     // Riempie il 100%
+    height: '100%',    // Riempie il 100%
+    zIndex: 0,         // Sta "sotto"
   },
 });
