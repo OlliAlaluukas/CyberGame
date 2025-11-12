@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { View, Text, ImageBackground, Image, StyleSheet, ScrollView, Pressable, ActivityIndicator } from "react-native";
 import { API_URL } from "../../constants/backendUrl";
 import { useAuth } from "@/context/AuthContext";
-import { useRouter } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { router } from "expo-router";
 
 type Area = {
   id: string;
@@ -31,12 +32,24 @@ export default function MapScreen() {
   const { user } = useAuth();
   console.log(user)
 
-  useEffect(() => {
-    fetch(`${API_URL}/areas`)
-      .then((res) => res.json())
-      .then((data) => setAreas(data))
-      .catch((err) => console.error("Error fetching areas:", err))
-  }, []);
+  const fetchAreas = async () => {
+    try {
+      const res = await fetch(`${API_URL}/areas`);
+      if (!res.ok) throw new Error("Failed to fetch areas");
+      const data = await res.json();
+      setAreas(data);
+    } catch (err) {
+      console.error("Error fetching areas:", err);
+    }
+  };
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchAreas();
+    }, [])
+  );
+
+
   // ProtectedRoute redirects to login if user is not logged in, remove <ProtectedRoute> and </ProtectedRoute> to allow access to mapScreen without logging in
   return (
   <ProtectedRoute>
@@ -54,7 +67,7 @@ export default function MapScreen() {
               key={area.id}
               disabled={area.locked} //disable click if locked
               style={[styles.iconContainer, { top: area.y, left: area.x }]}
-              onPress={() => console.log(`Opening ${area.name}`)}
+              onPress={() => router.push(`../games/memory/${area.id}`)}
             >
               <Image
                 source={imageMap[area.image] || require("../../assets/images/password.png")} //default
