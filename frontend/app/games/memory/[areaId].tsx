@@ -136,25 +136,26 @@ export default function memory() {
                   return;
                 }
 
-                // 5. Unlock next area
-                // TODO: what if it is already unlocked?
-                const unlockRes = await fetch(`${API_URL}/areas/${nextArea.id}/unlock/`, {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                });
-                if (!unlockRes.ok) throw new Error("Unlock request failed");
+                // 5. Unlock next area if it was locked
+                if (nextArea.locked) {
+                  const unlockRes = await fetch(`${API_URL}/areas/${nextArea.id}/unlock/`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                  });
+                  if (!unlockRes.ok) throw new Error("Unlock request failed");
 
-                // 6. go back and Show success alert
-                // TODO: the image is not updated
-                router.back();
-                Alert.alert(
-                  "Area unlocked!",
-                  `${nextArea.name} is now unlocked on the map.`,
-                  [{ text: "OK" }]
-                );
+                  // 6. go back and Show success alert
+                  router.back();
+                  Alert.alert(
+                    "Area unlocked!",
+                    `${nextArea.name} is now unlocked on the map.`,
+                    [{ text: "OK" }]
+                  );
+                } else {
+                  router.back();
+                }
               } catch (err) {
                 console.error(err);
-                Alert.alert("Error", "Could not unlock next area. Try again.");
               }
             },
           },
@@ -162,7 +163,6 @@ export default function memory() {
       );
     } catch (err) {
       console.error(err);
-      Alert.alert("Error", "Could not fetch areas.");
     }
   }
 
