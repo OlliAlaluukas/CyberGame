@@ -5,7 +5,7 @@
 ---
 
 ## Tools
-- **Backend**: Pyhton
+- **Backend**: Python
 - **Frontend**: ReactNative
 - **Database**: Firebase/appwrite
 

@@ -41,6 +41,14 @@ export default function HomeScreen() {
         <Button title="Go to Login" color="#00d4ff" />
       </Link>
 
+
+      {/* 🧱 Button to test Firewall Fortress */}
+      <View style={styles.testButton}>
+        <Link href="games/FirewallFortress" asChild>
+          <Button title="Play Firewall Fortress 🔥" color="#4CAF50" />
+        </Link>
+      </View>
+
       <FlatList
         data={missions}
         keyExtractor={(item) => item.id?.toString() ?? Math.random().toString()}
