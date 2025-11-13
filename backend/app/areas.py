@@ -27,14 +27,6 @@ def get_area(area_id: str):
     area["id"] = doc.id
     return area
 
-@router.post("/{area_id}/unlock")
-def unlock_area(area_id: str):
-    doc_ref = db.collection("areas").document(area_id)
-    if not doc_ref.get().exists:
-        raise HTTPException(status_code=404, detail="Area not found")
-    doc_ref.update({"locked": False})
-    return {"status": "ok", "area_id": area_id}
-
 
 @router.get("/{area_id}/cards")
 def get_area_cards(area_id: str):

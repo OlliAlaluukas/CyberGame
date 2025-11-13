@@ -4,6 +4,7 @@ import {View, Text, TouchableOpacity, StyleSheet, FlatList, Dimensions, Alert, I
 import { API_URL } from "../../../constants/backendUrl";
 import { useLocalSearchParams, router } from "expo-router";
 const cardBackImage = require("../../../assets/images/backCards.png");
+import * as SecureStore from 'expo-secure-store'; 
 
 type Card = {
   id: string;
@@ -137,11 +138,22 @@ export default function memory() {
 
                 // 5. Unlock next area if it was locked
                 if (nextArea.locked) {
-                  const unlockRes = await fetch(`${API_URL}/areas/${nextArea.id}/unlock/`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
+                  const token = await SecureStore.getItemAsync('userToken');
+                  if (!token) throw new Error("User not authenticated");
+
+                  
+                  const unlockRes = await fetch(`${API_URL}/progress/unlock`, {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json',
+                      'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                      areaId: nextArea.id
+                    })
                   });
-                  if (!unlockRes.ok) throw new Error("Unlock request failed");
+                  if (!unlockRes.ok) throw new Error("Failed to unlock area via backend");
+                  
 
                   // 6. go back and Show success alert
                   router.back();

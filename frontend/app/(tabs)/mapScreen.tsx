@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { View, Text, ImageBackground, Image, StyleSheet, ScrollView, Pressable, ActivityIndicator } from "react-native";
 import { API_URL } from "../../constants/backendUrl";
 import { useAuth } from "@/context/AuthContext";
@@ -12,7 +12,6 @@ type Area = {
   image: string;
   x: number;
   y: number;
-  locked: boolean;
 };
 
 // Local image map used instead of remote URLs from Firebase Storage.
@@ -29,15 +28,23 @@ export default function MapScreen() {
   const [areas, setAreas] = useState<Area[]>([]);
   
   // Example on how to use AuthContext
-  const { user } = useAuth();
+  const { user, reloadUser } = useAuth();
   console.log(user)
 
-  const fetchAreas = async () => {
+  const fetchAreasAndUser = async () => {
     try {
-      const res = await fetch(`${API_URL}/areas`);
-      if (!res.ok) throw new Error("Failed to fetch areas");
-      const data = await res.json();
-      setAreas(data);
+      const userReloadPromise = reloadUser();
+      const areasPromise = fetch(`${API_URL}/areas/`).then(res => {
+        if (!res.ok) throw new Error("Failed to fetch areas");
+        return res.json();
+      });
+
+      const [_, areasData] = await Promise.all([
+        userReloadPromise, 
+        areasPromise
+      ]);
+      
+      setAreas(areasData);
     } catch (err) {
       console.error("Error fetching areas:", err);
     }
@@ -45,9 +52,20 @@ export default function MapScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      fetchAreas();
+      fetchAreasAndUser();
     }, [])
   );
+
+  const processedAreas = useMemo(() => {
+    const unlockedMap = user?.unlockedAreas || {};
+    return areas.map(area => {
+      const isUnlocked = unlockedMap[area.id] === true;
+      return {
+        ...area,
+        isLocked: !isUnlocked
+      };
+    });
+  }, [areas, user]);
 
 
   // ProtectedRoute redirects to login if user is not logged in, remove <ProtectedRoute> and </ProtectedRoute> to allow access to mapScreen without logging in
@@ -62,10 +80,10 @@ export default function MapScreen() {
           style={styles.background}
         >
           
-          {areas.map((area) => (
+          {processedAreas.map((area) => (
             <Pressable
               key={area.id}
-              disabled={area.locked} //disable click if locked
+              disabled={area.isLocked} //disable click if locked
               style={[styles.iconContainer, { top: area.y, left: area.x }]}
               onPress={() => router.push(`../games/memory/${area.id}`)}
             >
@@ -73,7 +91,7 @@ export default function MapScreen() {
                 source={imageMap[area.image] || require("../../assets/images/password.png")} //default
                 style={styles.icon}
               />
-              {area.locked && (
+              {area.isLocked && (
                 <Image
                   source={require("../../assets/images/lock.png")}
                   style={styles.lockIcon}

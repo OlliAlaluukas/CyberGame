@@ -47,7 +47,7 @@ export default function LoginScreen() {
       }
 
       //  Store token locally
-      await login(data.idToken, data.email);
+      await login(data.idToken, data.uid);
 
       Alert.alert("Success", `Welcome back, ${data.email}!`);
       router.push("/"); // Go to home screen

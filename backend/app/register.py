@@ -65,7 +65,8 @@ async def register_user(request: RegisterRequest):
         user_ref.set({
             "email": email,
             "uid": uid,
-            "createdAt": firestore.SERVER_TIMESTAMP         
+            "createdAt": firestore.SERVER_TIMESTAMP,
+            "unlockedAreas": { "eKkI1mhyXAVehBcVS2GW": True }      
         })
 
         return {
