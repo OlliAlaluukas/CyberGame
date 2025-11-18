@@ -18,6 +18,7 @@ async def get_current_user(creds: HTTPAuthorizationCredentials = Depends(bearer_
     try:
         token = creds.credentials
         decoded_token = auth.verify_id_token(token)
+        print(decoded_token["uid"])
         return decoded_token["uid"]
     except Exception as e:
         raise HTTPException(

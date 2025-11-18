@@ -1,9 +1,9 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import {View, Text, TouchableOpacity, StyleSheet, FlatList, Dimensions, Alert, ImageBackground, Image} from "react-native";
-import { API_URL } from "../../../constants/backendUrl";
+import { API_URL } from "../../../../constants/backendUrl";
 import { useLocalSearchParams, router } from "expo-router";
-const cardBackImage = require("../../../assets/images/backCards.png");
+const cardBackImage = require("../../../../assets/images/backCards.png");
 import * as SecureStore from 'expo-secure-store'; 
 
 type Card = {
