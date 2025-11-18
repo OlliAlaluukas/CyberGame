@@ -33,7 +33,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const fetchUserData = async (token: string) => {
     try {
-      const response = await fetch(`${API_URL}/progress/me/`, { 
+      const response = await fetch(`${API_URL}/progress/me`, { 
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -46,8 +46,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       return true;
     } catch (e) {
       console.error("fetchUserData error:", e);
-      // L'utente è loggato ma non possiamo caricare i dati
-      // Potrebbe essere un errore 404 se il doc non è stato creato
       setUser(null);
       return false;
     }

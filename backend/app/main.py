@@ -3,7 +3,8 @@ from app.firebase_client import db
 from fastapi.middleware.cors import CORSMiddleware
 from app.register import router as register_router
 from app.login import router as login_router
-from .areas import router as areas_router
+from app.areas import router as areas_router
+from app.progress import router as progress_router
 
 app = FastAPI()
 
@@ -18,6 +19,7 @@ app.add_middleware(
 app.include_router(register_router)
 app.include_router(login_router)
 app.include_router(areas_router)
+app.include_router(progress_router)
 
 @app.get("/")
 def read_root():

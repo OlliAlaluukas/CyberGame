@@ -108,7 +108,7 @@ export default function memory() {
   async function handleComplete() {
     try {
       // 1. Fetch all areas 
-      const resAreas = await fetch(`${API_URL}/areas/`);
+      const resAreas = await fetch(`${API_URL}/areas`);
       if (!resAreas.ok) throw new Error("Failed to fetch areas");
       const areas: { id: string; name: string; order: number; locked: boolean }[] = await resAreas.json();
 

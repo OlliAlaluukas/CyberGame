@@ -15,11 +15,9 @@ class UserDataResponse(BaseModel):
 
 
 async def get_current_user(creds: HTTPAuthorizationCredentials = Depends(bearer_scheme)):
-    print("in current user")
     try:
         token = creds.credentials
         decoded_token = auth.verify_id_token(token)
-        print(decoded_token["uid"])
         return decoded_token["uid"]
     except Exception as e:
         raise HTTPException(
@@ -32,7 +30,7 @@ async def get_current_user(creds: HTTPAuthorizationCredentials = Depends(bearer_
 class UnlockRequest(BaseModel):
     areaId: str
 
-@router.post("/unlock/")
+@router.post("/unlock")
 async def unlock_area(
     request: UnlockRequest, 
     uid: str = Depends(get_current_user) 
@@ -55,11 +53,11 @@ async def unlock_area(
         )
     
 
-@router.get("/me/", response_model=UserDataResponse)
+@router.get("/me", response_model=UserDataResponse)
 async def get_user_data(uid: str = Depends(get_current_user)):
     try:
         user_ref = db.collection("users").document(uid)
-        doc = await user_ref.get() 
+        doc = user_ref.get() 
         
         if not doc.exists:
             raise HTTPException(
