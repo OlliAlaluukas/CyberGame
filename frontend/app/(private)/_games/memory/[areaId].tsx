@@ -1,9 +1,10 @@
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useCallback  } from "react";
 import {View, Text, TouchableOpacity, StyleSheet, FlatList, Dimensions, Alert, ImageBackground, Image} from "react-native";
-import { API_URL } from "../../../../constants/backendUrl";
+import { API_URL } from "@/constants/backendUrl";
 import { useLocalSearchParams, router } from "expo-router";
-const cardBackImage = require("../../../../assets/images/backCards.png");
+import { useAuth } from "@/context/AuthContext";
+const cardBackImage = require("@/assets/images/backCards.png");
 import * as SecureStore from 'expo-secure-store'; 
 
 type Card = {
@@ -28,7 +29,9 @@ export default function memory() {
   const [second, setSecond] = useState<number | null>(null);
   const [lock, setLock] = useState(false);
   const [areaName, setAreaName] = useState<string>("Password Memory");
+  const { user, reloadUser } = useAuth(); 
 
+  
   useEffect(() => {
     async function fetchAreaAndCards() {
       try {
@@ -105,12 +108,17 @@ export default function memory() {
 
   const remaining = useMemo(() => cards.filter((c) => !c.matched).length, [cards]);
 
-  async function handleComplete() {
+  const handleComplete = useCallback(async () => {
+    if (!user) {
+      console.error("User not authenticated.");
+      return; 
+    }
+    
     try {
       // 1. Fetch all areas 
       const resAreas = await fetch(`${API_URL}/areas`);
       if (!resAreas.ok) throw new Error("Failed to fetch areas");
-      const areas: { id: string; name: string; order: number; locked: boolean }[] = await resAreas.json();
+      const areas: { id: string; name: string; order: number; }[] = await resAreas.json();
 
       // 2. Find current area
       const currentIndex = areas.findIndex( (a) => a.id === areaId?.toString());
@@ -137,7 +145,9 @@ export default function memory() {
                 }
 
                 // 5. Unlock next area if it was locked
-                if (nextArea.locked) {
+                const isNextAreaUnlocked = user.unlockedAreas[nextArea.id] === true;
+
+                if (!isNextAreaUnlocked) { 
                   const token = await SecureStore.getItemAsync('userToken');
                   if (!token) throw new Error("User not authenticated");
 
@@ -154,7 +164,7 @@ export default function memory() {
                   });
                   if (!unlockRes.ok) throw new Error("Failed to unlock area via backend");
                   
-
+                  reloadUser();
                   // 6. go back and Show success alert
                   router.back();
                   Alert.alert(
@@ -175,7 +185,7 @@ export default function memory() {
     } catch (err) {
       console.error(err);
     }
-  }
+  }, [user, reloadUser, areaId]);
 
 
   const onCardPress = (index: number) => {

@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { View, Text, ImageBackground, Image, StyleSheet, ScrollView, Pressable, ActivityIndicator } from "react-native";
-import { API_URL } from "../../constants/backendUrl";
+import { API_URL } from "@/constants/backendUrl";
 import { useAuth } from "@/context/AuthContext";
 import { useFocusEffect } from "@react-navigation/native";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -16,10 +16,10 @@ type Area = {
 
 // Local image map used instead of remote URLs from Firebase Storage.
 const imageMap: { [key: string]: any } = {
-  "password.png": require("../../assets/images/password.png"),
-  "phishing.png": require("../../assets/images/phishing.png"),
-  "malware.png": require("../../assets/images/malware.png"),
-  "firewall.png": require("../../assets/images/firewall.png"),
+  "password.png": require("@/assets/images/password.png"),
+  "phishing.png": require("@/assets/images/phishing.png"),
+  "malware.png": require("@/assets/images/malware.png"),
+  "firewall.png": require("@/assets/images/firewall.png"),
 };
 
 export default function MapScreen() {
@@ -69,16 +69,13 @@ export default function MapScreen() {
 
 
   return (
-  <ProtectedRoute>
-    {/* ⚠️ Nota: Il container principale deve avere flex: 1 per permettere il posizionamento assoluto */}
     <View style={styles.container}> 
       
       <Text style={styles.title}>CyberMap</Text>
 
-      {/* Lo ScrollView occupa il restante spazio per la mappa */}
       <ScrollView contentContainerStyle={{ height: 940 }}>
         <ImageBackground
-          source={require("../../assets/images/background.jpg")}
+          source={require("@/assets/images/background.jpg")}
           style={styles.background}
         >
           
@@ -87,16 +84,15 @@ export default function MapScreen() {
               key={area.id}
               disabled={area.isLocked}
               style={[styles.iconContainer, { top: area.y, left: area.x }]}
-              // Assicurati di usare il percorso corretto ('../games' o '/_games')
-              onPress={() => router.push(`../games/memory/${area.id}`)} 
+              onPress={() => router.push(`../_games/memory/${area.id}`)} 
             >
               <Image
-                source={imageMap[area.image] || require("../../assets/images/password.png")}
+                source={imageMap[area.image] || require("@/assets/images/password.png")}
                 style={styles.icon}
               />
               {area.isLocked && (
                 <Image
-                  source={require("../../assets/images/lock.png")}
+                  source={require("@/assets/images/lock.png")}
                   style={styles.lockIcon}
                 />
               )}
@@ -106,20 +102,18 @@ export default function MapScreen() {
         </ImageBackground>
       </ScrollView>
       
-      {/* 🚀 BOTTONE LOGOUT POSIZIONATO IN BASSO */}
       <Pressable style={styles.logoutButton} onPress={handleLogout}>
         <Text style={styles.logoutButtonText}>Logout</Text>
       </Pressable>
 
     </View>
-  </ProtectedRoute>  
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1, // Essenziale per il posizionamento assoluto del bottone
-    position: 'relative', // Opzionale, ma aiuta a definire il contesto
+    flex: 1, 
+    position: 'relative', 
   },
   title: {
     position: "absolute",
@@ -134,11 +128,10 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 2, height: 2 },
     textShadowRadius: 6,
   },
-  // STILI DEL BOTTONE LOGOUT (Posizionato in basso)
   logoutButton: {
     position: 'absolute',
-    bottom: 40, // Distanza dal fondo
-    alignSelf: 'center', // Centra orizzontalmente
+    bottom: 40, 
+    alignSelf: 'center', 
     zIndex: 10,
     backgroundColor: 'rgba(255, 0, 0, 0.7)',
     paddingVertical: 12,
@@ -155,7 +148,6 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     fontSize: 18,
   },
-  // STILI ESISTENTI
   background: {
     width: "110%",
     height: 940,

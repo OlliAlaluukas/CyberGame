@@ -10,7 +10,7 @@ export default function PublicTabLayout() {
 
   return (
     <Tabs
-      initialRouteName="info"
+      initialRouteName="index"
       screenOptions={{
         tabBarActiveTintColor: Colors[colorScheme ?? "light"].tint,
         headerShown: false,
@@ -19,7 +19,7 @@ export default function PublicTabLayout() {
     >
       {/* Info Tab */}
       <Tabs.Screen
-        name="info"
+        name="index"
         options={{
           title: "Info",
           tabBarIcon: ({ color }) => <IconSymbol size={28} name="info.circle.fill" color={color} />,

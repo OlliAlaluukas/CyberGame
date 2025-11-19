@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { useRouter, Link } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { API_URL } from "../../../constants/backendUrl";
+import { API_URL } from "@/constants/backendUrl";
 import { useAuth } from "@/context/AuthContext";
 
 export default function LoginScreen() {
@@ -50,7 +50,6 @@ export default function LoginScreen() {
       await login(data.idToken, data.uid);
 
       Alert.alert("Success", `Welcome back, ${data.email}!`);
-      router.replace("/(private)/mapScreen");
     } catch (error) {
       setLoading(false);
       console.error("Login error:", error);

@@ -1,1 +1,1 @@
-export const API_URL =  "https://de42d15a9dcc.ngrok-free.app";
+export const API_URL =  "https://377c3d6d2380.ngrok-free.app";

@@ -5,7 +5,7 @@ import { API_URL } from "../constants/backendUrl";
 export type AppUser = {
   uid: string;
   email: string;
-  unlockedAreas?: { [key: string]: boolean };
+  unlockedAreas: { [key: string]: boolean };
 };
 
 type AuthContextType = {
@@ -51,18 +51,36 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
-  useEffect(() => {
-    const loadStoredAuth = async () => {
-      setLoading(true);
-      const storedToken = await AsyncStorage.getItem("idToken");
-      if (storedToken) {
-        setIdToken(storedToken);
-        await fetchUserData(storedToken); // Carica i dati usando il token
-      }
-      setLoading(false);
-    };
-    loadStoredAuth();
-  }, []);
+ // AuthContext.tsx
+
+  useEffect(() => {
+    const loadStoredAuth = async () => {
+      setLoading(true); // 👈 1. Inizia il caricamento
+
+      try {
+        const storedToken = await AsyncStorage.getItem("idToken");
+        // Se usi SecureStore, devi usare quello qui:
+        // const storedToken = await SecureStore.getItemAsync("idToken"); 
+        
+        if (storedToken) {
+          setIdToken(storedToken);
+          const success = await fetchUserData(storedToken); 
+          
+          // Se il fetch fallisce, assumiamo che il token sia scaduto
+          if (!success) {
+             await AsyncStorage.removeItem("idToken");
+             setIdToken(null);
+             setUser(null);
+          }
+        }
+      } catch (error) {
+        console.error("Error loading auth state:", error);
+      } finally {
+        setLoading(false); // 👈 2. Finisce il caricamento (DEVE ESSERE QUI)
+      }
+    };
+    loadStoredAuth();
+  }, []);
 
   const login = async (token: string, uid: string) => {
     await AsyncStorage.setItem("idToken", token);
