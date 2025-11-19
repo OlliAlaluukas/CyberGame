@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { View, Text, TextInput, Button, StyleSheet, Alert, TouchableOpacity } from "react-native";
-import { API_URL } from "../../constants/backendUrl";
+import { API_URL } from "../../../constants/backendUrl";
 import { router } from "expo-router";
 
 export default function RegisterScreen() {
@@ -28,7 +28,7 @@ export default function RegisterScreen() {
 
       if (response.ok) {
         Alert.alert("Success", "Account created successfully!");
-        router.push("/login");
+        router.push("/(public)/auth/login");
       } else {
         const message =
           data.detail === "EMAIL_EXISTS"
@@ -66,7 +66,7 @@ export default function RegisterScreen() {
       />
       <Button title="Sign Up" onPress={handleRegister} />
 
-      <TouchableOpacity onPress={() => router.push("/login")}>
+      <TouchableOpacity onPress={() => router.push("/(public)/auth/login")}>
         <Text style={styles.linkText}>
           Already have an account? <Text style={styles.linkHighlight}>Login here</Text>
         </Text>

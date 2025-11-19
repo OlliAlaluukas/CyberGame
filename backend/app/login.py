@@ -34,6 +34,7 @@ class LoginResponse(BaseModel):
     email: str
     idToken: str
     refreshToken: str
+    uid: str
 
 
 
@@ -63,12 +64,19 @@ def login_user(credentials_in: LoginRequest):
     # Optionally verify token server-side with Firebase Admin
     try:
         decoded_token = auth.verify_id_token(data["idToken"])
+        uid = decoded_token['uid']
         print(f"✅ User {decoded_token['uid']} verified successfully.")
     except Exception as e:
-        print("Token verification failed:", e)
+        print(f"Token verification failed: {e}")
+        # Ferma l'esecuzione se il token non è valido
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, 
+            detail="Token verification failed"
+        )
 
     return LoginResponse(
         email=data["email"],
         idToken=data["idToken"],
         refreshToken=data["refreshToken"],
+        uid=uid
     )

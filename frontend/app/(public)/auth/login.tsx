@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { useRouter, Link } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { API_URL } from "../../constants/backendUrl";
+import { API_URL } from "@/constants/backendUrl";
 import { useAuth } from "@/context/AuthContext";
 
 export default function LoginScreen() {
@@ -47,10 +47,9 @@ export default function LoginScreen() {
       }
 
       //  Store token locally
-      await login(data.idToken, data.email);
+      await login(data.idToken, data.uid);
 
       Alert.alert("Success", `Welcome back, ${data.email}!`);
-      router.push("/"); // Go to home screen
     } catch (error) {
       setLoading(false);
       console.error("Login error:", error);
@@ -89,13 +88,13 @@ export default function LoginScreen() {
         </View>
       )}
 
-      <View style={styles.buttonContainer}>
+      {/* <View style={styles.buttonContainer}>
         <Button title="Back to Home" onPress={() => router.push("/")} color="#888" />
-      </View>
+      </View> */}
 
       <View style={styles.registerContainer}>
         <Text style={styles.registerText}>Don't have an account?</Text>
-        <Link href="/register" asChild>
+        <Link href="/(public)/auth/register" asChild>
           <TouchableOpacity>
             <Text style={styles.registerLink}> Sign up here</Text>
           </TouchableOpacity>
