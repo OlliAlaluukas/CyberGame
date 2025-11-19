@@ -5,7 +5,7 @@ import { API_URL } from "@/constants/backendUrl";
 import { useLocalSearchParams, router } from "expo-router";
 import { useAuth } from "@/context/AuthContext";
 const cardBackImage = require("@/assets/images/backCards.png");
-import * as SecureStore from 'expo-secure-store'; 
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 type Card = {
   id: string;
@@ -148,7 +148,7 @@ export default function memory() {
                 const isNextAreaUnlocked = user.unlockedAreas[nextArea.id] === true;
 
                 if (!isNextAreaUnlocked) { 
-                  const token = await SecureStore.getItemAsync('userToken');
+                  const token = await AsyncStorage.getItem('idToken'); 
                   if (!token) throw new Error("User not authenticated");
 
                   

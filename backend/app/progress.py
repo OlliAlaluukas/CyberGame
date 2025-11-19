@@ -32,7 +32,7 @@ class UnlockRequest(BaseModel):
     areaId: str
 
 @router.post("/unlock")
-async def unlock_area(
+def unlock_area(
     request: UnlockRequest, 
     uid: str = Depends(get_current_user) 
 ):
@@ -42,7 +42,7 @@ async def unlock_area(
     """
     try:
         user_ref = db.collection("users").document(uid)
-        await user_ref.update({
+        user_ref.update({
             f"unlockedAreas.{request.areaId}": True
         })
         

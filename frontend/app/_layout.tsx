@@ -36,7 +36,7 @@ function RootNavigator() {
 
   if (!isAuthenticated && inPrivateGroup) {
     // Utente non loggato ma si trova nello Stack privato (solo dopo logout).
-    return <Redirect href="/(public)/index" />;
+    return <Redirect href="/(public)" />;
   }
 
 
