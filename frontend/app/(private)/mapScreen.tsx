@@ -84,7 +84,7 @@ export default function MapScreen() {
               key={area.id}
               disabled={area.isLocked}
               style={[styles.iconContainer, { top: area.y, left: area.x }]}
-              onPress={() => router.push(`../_games/memory/${area.id}`)} 
+              onPress={() => router.push(`../games/memory/${area.id}`)} 
             >
               <Image
                 source={imageMap[area.image] || require("@/assets/images/password.png")}

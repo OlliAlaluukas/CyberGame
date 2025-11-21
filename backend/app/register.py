@@ -6,7 +6,6 @@ import os
 import requests
 from dotenv import load_dotenv
 from app.firebase_client import db
-FIRST_AREA_ID = "eKkI1mhyXAVehBcVS2GW"
 
 # Load environment variables
 load_dotenv()
@@ -67,7 +66,7 @@ async def register_user(request: RegisterRequest):
             "email": email,
             "uid": uid,
             "createdAt": firestore.SERVER_TIMESTAMP,
-            "unlockedAreas": { "FIRST_AREA_ID": True }      
+            "unlockedAreas": { "eKkI1mhyXAVehBcVS2GW": True }      
         })
 
         return {

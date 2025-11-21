@@ -30,6 +30,13 @@ export default function PrivateTabs() {
           tabBarIcon: ({ color }) => <IconSymbol size={28} name="person.fill" color={color} />,
         }}
       />
+      <Tabs.Screen
+        name="games" 
+        options={{
+          title: 'Games', 
+          tabBarItemStyle: { display: 'none' }, 
+        }}
+      />
     </Tabs>
   );
 }
