@@ -1,5 +1,6 @@
 from fastapi import APIRouter, HTTPException
 from app.firebase_client import db
+from google.cloud.firestore_v1.base_query import FieldFilter
 
 router = APIRouter(prefix="/areas", tags=["Areas"])
 
@@ -30,6 +31,6 @@ def get_area(area_id: str):
 
 @router.get("/{area_id}/cards")
 def get_area_cards(area_id: str):
-    doc_ref = db.collection("memoryCards").where("areaId", "==", area_id).stream()
+    doc_ref = db.collection("memoryCards").where(filter=FieldFilter("areaId", "==", area_id)).stream()
     cards = [doc.to_dict() for doc in doc_ref]
     return cards
