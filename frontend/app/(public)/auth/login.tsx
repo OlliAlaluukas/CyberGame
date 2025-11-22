@@ -10,7 +10,6 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { useRouter, Link } from "expo-router";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { API_URL } from "@/constants/backendUrl";
 import { useAuth } from "@/context/AuthContext";
 

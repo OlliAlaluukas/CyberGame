@@ -65,8 +65,34 @@ async def register_user(request: RegisterRequest):
         user_ref.set({
             "email": email,
             "uid": uid,
-            "createdAt": firestore.SERVER_TIMESTAMP,
-            "unlockedAreas": { "eKkI1mhyXAVehBcVS2GW": True }      
+            "createdAt": firestore.SERVER_TIMESTAMP,    
+        })
+
+        progress_ref = db.collection("userProgress").document(uid)
+    
+        ID_FIRST_AREA = "eKkI1mhyXAVehBcVS2GW"
+        
+        progress_ref.set({
+            ID_FIRST_AREA: {
+                "isUnlocked": True,          
+                "gameCompleted": False,   
+                "quizCompleted": False,      
+            },
+            "Rc8QLK04Jf8mJ5lmiwVp": {
+                "isUnlocked": False,          
+                "gameCompleted": False,   
+                "quizCompleted": False,      
+            },
+            "PkcidKRrgTQ9lvkXh6Uo": {
+                "isUnlocked": False,          
+                "gameCompleted": False,   
+                "quizCompleted": False,      
+            },
+            "d7doIWselygjZnZvbtvE": {
+                "isUnlocked": False,          
+                "gameCompleted": False,   
+                "quizCompleted": False,      
+            },
         })
 
         return {
