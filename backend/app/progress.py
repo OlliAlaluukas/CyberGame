@@ -30,15 +30,21 @@ def get_next_area_id(current_area_id: str) -> str | None:
     """Retrieve all ordered areas and find the ID of the next area."""
     areas_ref = db.collection("areas")
     areas_docs = areas_ref.order_by("order").stream()
-    areas_list = [doc.to_dict() for doc in areas_docs]
+    
+    areas_list = []
+    for doc in areas_docs:
+        area_data = doc.to_dict()
+        area_data['id'] = doc.id 
+        areas_list.append(area_data)
     
     currentIndex = -1
     for i, area in enumerate(areas_list):
-        if area.get("id") == current_area_id: 
+        if area['id'] == current_area_id: 
             currentIndex = i
             break
             
-    if currentIndex == -1: return None 
+    if currentIndex == -1: 
+        return None 
     
     nextIndex = currentIndex + 1
     if nextIndex < len(areas_list):

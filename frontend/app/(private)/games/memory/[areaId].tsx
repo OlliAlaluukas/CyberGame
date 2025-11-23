@@ -28,7 +28,7 @@ export default function memory() {
   const [first, setFirst] = useState<number | null>(null);
   const [second, setSecond] = useState<number | null>(null);
   const [lock, setLock] = useState(false);
-  const [areaName, setAreaName] = useState<string>("Password Memory");
+  const [areaName, setAreaName] = useState<string>("Password City");
   const { user, reloadUser } = useAuth(); 
 
   
@@ -136,7 +136,7 @@ export default function memory() {
 
       // 3. show alert and go back 
       Alert.alert(
-        "Game completed! 🎉",
+        "Congratulations! 🎉",
         `You completed the game of ${areaName}.`,
         [
           { 

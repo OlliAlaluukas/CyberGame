@@ -34,3 +34,11 @@ def get_area_cards(area_id: str):
     doc_ref = db.collection("memoryCards").where(filter=FieldFilter("areaId", "==", area_id)).stream()
     cards = [doc.to_dict() for doc in doc_ref]
     return cards
+
+
+
+@router.get("/{area_id}/quiz")
+def get_area_quiz_questions(area_id: str):
+    doc_ref = db.collection("quizQuestions").where(filter=FieldFilter("areaId", "==", area_id)).stream()
+    questions = [doc.to_dict() for doc in doc_ref]
+    return questions

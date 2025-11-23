@@ -110,7 +110,7 @@ export default function AreaScreen() {
         if (activityType === 'game' && areaData?.gameType) {
             routeSegment = areaData.gameType; 
         } else if (activityType === 'quiz') {
-            routeSegment = 'multiplechoice'; 
+            routeSegment = 'multipleChoice'; 
         } else {
             console.error("Activity type or game type is undefined.");
             return; 
