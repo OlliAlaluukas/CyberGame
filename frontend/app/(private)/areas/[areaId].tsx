@@ -6,7 +6,11 @@ import { useAuth } from '@/context/AuthContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 
-type AreaData = { name: string; id: string } | null;
+type AreaData = { 
+    name: string; 
+    id: string; 
+    gameType : 'memory' | 'tapToDestroy' | string;
+} | null;
 type ProgressState = { gameCompleted: boolean; quizCompleted: boolean } | null;
 type ProgressDocument = { 
     [areaId: string]: { 
@@ -100,8 +104,19 @@ export default function AreaScreen() {
     const { gameCompleted, quizCompleted } = progressData;
 
     // TODO: handle other games
-    const handleNavigation = (gameType: 'memory' | 'multipleChoice') => {
-        router.push(`../games/${gameType}/${currentAreaId}`);
+    const handleNavigation = (activityType: 'game' | 'quiz') => {
+        let routeSegment: string;
+    
+        if (activityType === 'game' && areaData?.gameType) {
+            routeSegment = areaData.gameType; 
+        } else if (activityType === 'quiz') {
+            routeSegment = 'multiplechoice'; 
+        } else {
+            console.error("Activity type or game type is undefined.");
+            return; 
+        }
+
+        router.push(`../games/${routeSegment}/${currentAreaId}`);
     };
     
     const gameColor = gameCompleted ? COLORS.completedGame : COLORS.incomplete;
@@ -116,16 +131,16 @@ export default function AreaScreen() {
             <View style={styles.puzzleContainer}>
                 <TouchableOpacity
                     style={[styles.half, { backgroundColor: gameColor }]}
-                    onPress={() => handleNavigation('memory')}
+                    onPress={() => handleNavigation('game')}
                     activeOpacity={0.8}
                 >
-                    <Text style={styles.buttonText}>Memory</Text>
+                    <Text style={styles.buttonText}>Game</Text>
                     {gameCompleted && <Text style={styles.statusText}>✅ Completed</Text>}
                 </TouchableOpacity>
 
                 <TouchableOpacity
                     style={[styles.half, { backgroundColor: quizColor }]}
-                    onPress={() => handleNavigation('multipleChoice')}
+                    onPress={() => handleNavigation('quiz')}
                     activeOpacity={0.8}
                 >
                     <Text style={styles.buttonText}>Quiz</Text>
