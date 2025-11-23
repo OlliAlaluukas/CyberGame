@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
     },
     loadingText: {
         color: "#FFD700",
-        marginTop: 10,
+        marginTop: 50,
         fontSize: 16,
     },
     errorTitle: {
