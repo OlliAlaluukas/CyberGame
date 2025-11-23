@@ -59,11 +59,10 @@ export default function MultipleChoiceQuizScreen() {
                     { 
                         text: "OK", 
                         onPress: () => {
-                            router.back(); 
+                            router.replace(`/areas/${areaId}`);
                             if (result.unlocked_next_area) {
                                 Alert.alert("Area unlocked!", "You have completed all the requirements; the next area is now available");
                             } else {
-                                // TODO: what if i complete the quiz before the game?
                                 Alert.alert("A piece is missing!", "Now you must complete the game to unlock the next area.");
                             }
                         } 
@@ -87,7 +86,7 @@ export default function MultipleChoiceQuizScreen() {
                 "Wrong! ❌",
                 "You got the answer wrong. Please restart the Quiz from the beginning.",
                 [
-                    { text: "OK", onPress: () => router.back() } // Torna all'AreaScreen
+                    { text: "OK", onPress: () => router.replace(`/areas/${areaId}`)  } 
                 ]
             );
             return; 
@@ -150,7 +149,7 @@ export default function MultipleChoiceQuizScreen() {
             <View style={styles.container}>
                 <Text style={styles.errorTitle}>Quiz not available </Text>
                 <Text style={styles.errorText}>{error || "No questions found for this area.."}</Text>
-                <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+                <TouchableOpacity onPress={() => router.replace(`/areas/${areaId}`)} style={styles.backButton}>
                     <Text style={styles.backButtonText}>Back to screen Area</Text>
                 </TouchableOpacity>
             </View>
@@ -253,6 +252,7 @@ const styles = StyleSheet.create({
         fontWeight: 'bold',
         color: '#ff4444',
         marginBottom: 10,
+        marginTop: 50,
     },
     errorText: {
         color: '#aaa',

@@ -37,6 +37,13 @@ export default function PrivateTabs() {
           tabBarItemStyle: { display: 'none' }, 
         }}
       />
+      <Tabs.Screen
+        name="areas" 
+        options={{
+          title: 'Areas', 
+          tabBarItemStyle: { display: 'none' }, 
+        }}
+      />
     </Tabs>
   );
 }

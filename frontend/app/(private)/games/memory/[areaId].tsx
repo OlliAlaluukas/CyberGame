@@ -137,7 +137,7 @@ export default function memory() {
       // 3. show alert and go back 
       Alert.alert(
         "Congratulations! 🎉",
-        `You completed the game of ${areaName}.`,
+        `You completed the memory game of ${areaName}.`,
         [
           { 
             text: "OK", 
@@ -147,7 +147,6 @@ export default function memory() {
               if (result.unlocked_next_area) {
                 Alert.alert("Area unlocked!", "You have completed all the requirements; the next area is now available");
               } else {
-                // TODO: what if i complete the quiz before the game?
                 Alert.alert("A piece is missing!", "Now you must complete the multiple-choice Quiz to unlock the next area.");
               }
             } 
