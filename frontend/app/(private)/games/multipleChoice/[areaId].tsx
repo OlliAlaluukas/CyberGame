@@ -31,6 +31,35 @@ export default function MultipleChoiceQuizScreen() {
     const [areaName, setAreaName] = useState<string>("Password City");
     
 
+    useEffect(() => {
+        async function fetchAreaAndQuestions() {
+            try {
+                if (!areaId) return;
+                
+                // 1. Fetch area name
+                const res = await fetch(`${API_URL}/areas/${areaId}`);
+                const area = await res.json();
+                setAreaName(area.name);
+
+                // 2. Fetch questions for this area
+                const response = await fetch(`${API_URL}/areas/${areaId}/quiz`);
+                if (!response.ok) {
+                    throw new Error("Unable to load quiz questions.");
+                }
+                const data: Question[] = await response.json();
+                
+                setQuestions(shuffle(data));
+                
+            } catch (err) {
+                console.error(err);
+            } finally {
+                setIsLoading(false);
+            }
+        }
+
+        fetchAreaAndQuestions();
+    }, [areaId]);
+    
 
     const handleQuizCompletion = useCallback(async () => {
         if (!idToken || !areaId) return;
@@ -59,6 +88,7 @@ export default function MultipleChoiceQuizScreen() {
                     { 
                         text: "OK", 
                         onPress: () => {
+                            setCurrentQuestionIndex(0);
                             router.replace(`/areas/${areaId}`);
                             if (result.unlocked_next_area) {
                                 Alert.alert("Area unlocked!", "You have completed all the requirements; the next area is now available");
@@ -101,40 +131,8 @@ export default function MultipleChoiceQuizScreen() {
             handleQuizCompletion();
         }
     };
-    
-    
-
-    useEffect(() => {
-        async function fetchAreaAndQuestions() {
-            try {
-                if (!areaId) return;
-                
-                // 1. Fetch area name
-                const res = await fetch(`${API_URL}/areas/${areaId}`);
-                const area = await res.json();
-                setAreaName(area.name);
-
-                // 2. Fetch questions for this area
-                const response = await fetch(`${API_URL}/areas/${areaId}/quiz`);
-                if (!response.ok) {
-                    throw new Error("Unable to load quiz questions.");
-                }
-                const data: Question[] = await response.json();
-                
-                setQuestions(shuffle(data));
-                
-            } catch (err) {
-                console.error(err);
-            } finally {
-                setIsLoading(false);
-            }
-        }
-
-        fetchAreaAndQuestions();
-    }, [areaId]);
 
 
-    
     if (isLoading) {
         return (
             <View style={styles.container}>

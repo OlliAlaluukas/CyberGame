@@ -172,13 +172,20 @@ export default function tapToDestroy() {
                 { 
                     text: "OK", 
                     onPress: () => {
-                        router.replace(`/areas/${areaId}`);
-                        // Check if next area is unlocked 
-                        if (result.unlocked_next_area) {
-                        Alert.alert("Area unlocked!", "You have completed all the requirements; the next area is now available");
-                        } else {
-                        Alert.alert("A piece is missing!", "Now you must complete the multiple-choice Quiz to unlock the next area.");
-                        }
+                      setScore(0);
+                      setLives(5);
+                      setPackets([]);
+                      setParticles([]);
+                      setGameOver(false);
+                      setGameWon(false);
+
+                      router.replace(`/areas/${areaId}`);
+                      // Check if next area is unlocked 
+                      if (result.unlocked_next_area) {
+                      Alert.alert("Area unlocked!", "You have completed all the requirements; the next area is now available");
+                      } else {
+                      Alert.alert("A piece is missing!", "Now you must complete the multiple-choice Quiz to unlock the next area.");
+                      }
                     } 
                 },
             ]
@@ -261,7 +268,7 @@ export default function tapToDestroy() {
     });
 
     // WIN CONDITION
-    if (!gameWon && score >= 5) {
+    if (!gameWon && score >= 100) {
         setGameWon(true);
     } 
 
@@ -297,10 +304,10 @@ export default function tapToDestroy() {
     spawnParticles(x, y);
 
     const msg =
-      educationalMessages[
-        Math.floor(Math.random() * educationalMessages.length)
-      ];
-    setMessage(msg);
+      educationalMessages[
+        Math.floor(Math.random() * educationalMessages.length)
+      ];
+    setMessage(msg);
 
     setTimeout(() => setMessage(null), 1500);
   };
