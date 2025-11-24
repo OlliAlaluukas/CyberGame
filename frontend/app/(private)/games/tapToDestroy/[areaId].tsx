@@ -257,7 +257,12 @@ export default function tapToDestroy() {
           // Lose life
           setLives((life) => {
             const newLife = life - 1;
-            if (newLife <= 0) setGameOver(true);
+            if (newLife <= 0) {
+              saveHighscore();
+              setGameOver(true);
+              setPackets([]);    
+              setParticles([]);
+            }
             return newLife;
           });
         } else {
@@ -270,7 +275,10 @@ export default function tapToDestroy() {
 
     // WIN CONDITION
     if (!gameWon && score >= 100) {
-        setGameWon(true);
+      saveHighscore();
+      setGameWon(true);
+      setPackets([]);
+      setParticles([])
     } 
 
     // RANDOM PACKET SPAWN
@@ -291,6 +299,35 @@ export default function tapToDestroy() {
     return _entities;
   };
 
+  // SAVE HIGHSCORE
+  const saveHighscore = useCallback(async () => {
+    try {
+      const token = await AsyncStorage.getItem("idToken");
+      if (!token) {
+        console.warn("No auth token found");
+        return;
+      }
+
+      const res = await fetch(`${API_URL}/highscore/submit`, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ areaId, score }),
+      });
+
+      if (!res.ok) {
+        const errMsg = await res.text();
+        console.error("Highscore submission error:", errMsg);
+        return;
+      }
+
+      console.log("Highscore submitted!");
+    } catch (err) {
+      console.error("Failed to submit highscore:", err);
+    }
+  }, [score, areaId]);
 
   // ---------------------------
   // TAP TO DESTROY PACKET
@@ -444,6 +481,8 @@ export default function tapToDestroy() {
     </ImageBackground>
   );
 }
+
+
 
 // ---------------------------
 // STYLES
