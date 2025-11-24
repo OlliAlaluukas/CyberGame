@@ -3,7 +3,6 @@ import { View, Text, ImageBackground, Image, StyleSheet, ScrollView, Pressable, 
 import { API_URL } from "@/constants/backendUrl";
 import { useAuth } from "@/context/AuthContext";
 import { useFocusEffect } from "@react-navigation/native";
-import ProtectedRoute from "@/components/ProtectedRoute";
 import { router } from "expo-router";
 
 type Area = {
@@ -53,9 +52,10 @@ export default function MapScreen() {
   );
 
   const processedAreas = useMemo(() => {
-    const unlockedMap = user?.unlockedAreas || {};
+    const progressMap = user?.progressData || {}; 
     return areas.map(area => {
-      const isUnlocked = unlockedMap[area.id] === true;
+      const areaProgress = progressMap[area.id];
+      const isUnlocked = areaProgress?.isUnlocked === true; 
       return {
         ...area,
         isLocked: !isUnlocked
@@ -84,7 +84,7 @@ export default function MapScreen() {
               key={area.id}
               disabled={area.isLocked}
               style={[styles.iconContainer, { top: area.y, left: area.x }]}
-              onPress={() => router.push(`../games/memory/${area.id}`)} 
+              onPress={() => router.push(`../areas/${area.id}`)} 
             >
               <Image
                 source={imageMap[area.image] || require("@/assets/images/password.png")}

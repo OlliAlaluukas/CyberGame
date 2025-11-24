@@ -28,7 +28,7 @@ export default function memory() {
   const [first, setFirst] = useState<number | null>(null);
   const [second, setSecond] = useState<number | null>(null);
   const [lock, setLock] = useState(false);
-  const [areaName, setAreaName] = useState<string>("Password Memory");
+  const [areaName, setAreaName] = useState<string>("Password City");
   const { user, reloadUser } = useAuth(); 
 
   
@@ -41,7 +41,6 @@ export default function memory() {
         const res = await fetch(`${API_URL}/areas/${areaId}`);
         const area = await res.json();
         setAreaName(area.name);
-
 
         // 2. Fetch cards for this area
         const resCards = await fetch(`${API_URL}/areas/${areaId}/cards`);
@@ -109,83 +108,56 @@ export default function memory() {
   const remaining = useMemo(() => cards.filter((c) => !c.matched).length, [cards]);
 
   const handleComplete = useCallback(async () => {
-    if (!user) {
-      console.error("User not authenticated.");
+    if (!user || !areaId) {
+      console.error("User or Area ID not authenticated/present.");
       return; 
     }
     
     try {
-      // 1. Fetch all areas 
-      const resAreas = await fetch(`${API_URL}/areas`);
-      if (!resAreas.ok) throw new Error("Failed to fetch areas");
-      const areas: { id: string; name: string; order: number; }[] = await resAreas.json();
+      const token = await AsyncStorage.getItem('idToken'); 
+      if (!token) throw new Error("User token not found");
 
-      // 2. Find current area
-      const currentIndex = areas.findIndex( (a) => a.id === areaId?.toString());
-      if (currentIndex === -1) throw new Error("Current area not found");
-      const currentArea = areas[currentIndex];
+      // 1. Call complete-game
+      const completeRes = await fetch(`${API_URL}/progress/${areaId}/complete-game`, { 
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+      });
 
-      // 3. Show the completion alert
+      if (!completeRes.ok) throw new Error("Failed to register game completion via backend");
+      
+      const result = await completeRes.json();
+      
+      // 2. Reload user to update frontend
+      reloadUser(); 
+
+      // 3. show alert and go back 
       Alert.alert(
-        "Completed!",
-        `You completed ${currentArea.name}`,
+        "Congratulations! 🎉",
+        `You completed the memory game of ${areaName}.`,
         [
-          {
-            text: "OK",
-            onPress: async () => {
-              try {
-                // 4. Find next area
-                const nextArea = areas[currentIndex + 1];
-
-                if (!nextArea) {
-                  Alert.alert("Completed!", "You completed all areas!", [
-                    { text: "OK", onPress: () => router.back() },
-                  ]);
-                  return;
-                }
-
-                // 5. Unlock next area if it was locked
-                const isNextAreaUnlocked = user.unlockedAreas[nextArea.id] === true;
-
-                if (!isNextAreaUnlocked) { 
-                  const token = await AsyncStorage.getItem('idToken'); 
-                  if (!token) throw new Error("User not authenticated");
-
-                  
-                  const unlockRes = await fetch(`${API_URL}/progress/unlock`, {
-                    method: 'POST',
-                    headers: {
-                      'Content-Type': 'application/json',
-                      'Authorization': `Bearer ${token}`
-                    },
-                    body: JSON.stringify({
-                      areaId: nextArea.id
-                    })
-                  });
-                  if (!unlockRes.ok) throw new Error("Failed to unlock area via backend");
-                  
-                  reloadUser();
-                  // 6. go back and Show success alert
-                  router.back();
-                  Alert.alert(
-                    "Area unlocked!",
-                    `${nextArea.name} is now unlocked on the map.`,
-                    [{ text: "OK" }]
-                  );
-                } else {
-                  router.back();
-                }
-              } catch (err) {
-                console.error(err);
+          { 
+            text: "OK", 
+            onPress: () => {
+              // Check if next area is unlocked 
+              if (result.unlocked_next_area) {
+                Alert.alert("Area unlocked!", "You have completed all the requirements; the next area is now available");
+                router.replace(`/mapScreen`);
+              } else {
+                Alert.alert("A piece is missing!", "Now you must complete the multiple-choice Quiz to unlock the next area.");
+                router.replace(`/areas/${areaId}`);
               }
-            },
+            } 
           },
         ]
       );
     } catch (err) {
-      console.error(err);
+      console.error("Error in Game completion:", err);
+      Alert.alert("Error", "Unable to record completion. Please try again later");
     }
-  }, [user, reloadUser, areaId]);
+  }, [user, reloadUser, areaId, areaName]);
 
 
   const onCardPress = (index: number) => {
@@ -321,11 +293,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   cardBackImage: {
-    position: 'absolute', // Si sovrappone al genitore
+    position: 'absolute', 
     top: 0,
     left: 0,
-    width: '100%',     // Riempie il 100%
-    height: '100%',    // Riempie il 100%
-    zIndex: 0,         // Sta "sotto"
+    width: '100%',  
+    height: '100%',   
+    zIndex: 0,      
   },
 });
