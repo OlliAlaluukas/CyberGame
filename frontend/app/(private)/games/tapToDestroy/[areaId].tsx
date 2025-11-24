@@ -47,18 +47,7 @@ interface Particle {
   life: number;
 }
 
-// ---------------------------
-// EDUCATIONAL MESSAGES
-// ---------------------------
-const EDUCATIONAL_MESSAGES = [
-  "🧱 Firewalls inspect packets and block threats!",
-  "🚫 You stopped a SQL Injection attempt!",
-  "🦠 Malware can sneak through open ports.",
-  "⚙️ Keep your software updated!",
-  "🔒 Encryption protects data in transit.",
-  "🕵️‍♂️ Phishing attempts can look harmless!",
-  "💡 Firewalls are your first line of defense!",
-];
+
 
 export default function tapToDestroy() {
   useKeepAwake();
@@ -77,6 +66,7 @@ export default function tapToDestroy() {
   const [gameOver, setGameOver] = useState(false);
   const [gameWon, setGameWon] = useState(false);
   const [areaName, setAreaName] = useState<string>("Firewall Fortress");
+  const [educationalMessages, setEducationalMessages] = useState<string[]>([]);
 
   // Damage effect flag
   const [damageEventFlag, setDamageEventFlag] = useState(false);
@@ -104,18 +94,29 @@ export default function tapToDestroy() {
   }));
 
   useEffect(() => {
-    async function fetchAreaName() {
-        if (!areaId) return;
+    async function fetchAreaAndMessages() {
         try {
-            const res = await fetch(`${API_URL}/areas/${areaId}`);
-            const area = await res.json();
-            setAreaName(area.name);
+          if (!areaId) return;
+
+          // 1. Fetch area name
+          const res = await fetch(`${API_URL}/areas/${areaId}`);
+          const area = await res.json();
+          setAreaName(area.name);
+
+          // 2. Fetch messages for this area
+          const resMessages = await fetch(`${API_URL}/areas/${areaId}/educational-messages`);
+          if (!resMessages.ok) throw new Error("Failed to fetch educational messages");
+          const educationalMessageObjects: { areaId: string; text: string; }[] = await resMessages.json();
+
+          
+          const textMessages: string[] = educationalMessageObjects.map(item => item.text);
+          setEducationalMessages(textMessages);
+
         } catch (err) {
-            console.error("Error fetching area name:", err);
-            setAreaName("Area Sconosciuta");
+          console.error(err);
         }
     }
-    fetchAreaName();
+    fetchAreaAndMessages();
   }, [areaId]);
 
   //  RUN DAMAGE EFFECT AFTER RENDER (prevents Reanimated warning)
@@ -260,7 +261,7 @@ export default function tapToDestroy() {
     });
 
     // WIN CONDITION
-    if (!gameWon && score >= 100) {
+    if (!gameWon && score >= 5) {
         setGameWon(true);
     } 
 
@@ -296,10 +297,10 @@ export default function tapToDestroy() {
     spawnParticles(x, y);
 
     const msg =
-      EDUCATIONAL_MESSAGES[
-        Math.floor(Math.random() * EDUCATIONAL_MESSAGES.length)
-      ];
-    setMessage(msg);
+      educationalMessages[
+        Math.floor(Math.random() * educationalMessages.length)
+      ];
+    setMessage(msg);
 
     setTimeout(() => setMessage(null), 1500);
   };
@@ -309,7 +310,7 @@ export default function tapToDestroy() {
   // ---------------------------
   return (
     <ImageBackground
-      source={require("@/assets/images/firewall.png")}
+      source={require("@/assets/images/blue-background.avif")}
       style={styles.background}
     >
       {/* DAMAGE FLASH */}
@@ -406,12 +407,16 @@ export default function tapToDestroy() {
             <Text style={styles.gameOverTitle}>🏆 YOU WIN! 🏆</Text>
             <Text style={styles.gameOverScore}>Score: {score}</Text>
 
-            <TouchableOpacity onPress={handleGameComplete}>
-                <Text>Continue</Text> 
+            <TouchableOpacity
+                style={styles.restartButton} 
+                onPress={handleGameComplete} 
+            >
+                <Text style={styles.restartText}>Continue</Text> 
             </TouchableOpacity>
 
+            {/*}
             <TouchableOpacity 
-                style={styles.restartButton}
+                style={[styles.restartButton, { marginTop: 10 }]}
                 onPress={() => {
                     setScore(0);
                     setLives(5);
@@ -419,10 +424,11 @@ export default function tapToDestroy() {
                     setParticles([]);
                     setGameOver(false);
                     setGameWon(false);
+                    handleGameComplete();
                 }}
             >
                 <Text style={styles.restartText}>Play Again</Text>
-            </TouchableOpacity>
+            </TouchableOpacity> */}
 
           </View>
         )}
@@ -472,7 +478,7 @@ const styles = StyleSheet.create({
 
   score: {
     position: "absolute",
-    top: 40,
+    top: 100,
     left: 20,
     fontSize: 20,
     color: "#00d4ff",
@@ -481,7 +487,7 @@ const styles = StyleSheet.create({
 
   hearts: {
     position: "absolute",
-    top: 40,
+    top: 100,
     right: 20,
     fontSize: 26,
     color: "white",
@@ -554,7 +560,7 @@ const styles = StyleSheet.create({
 
   title: { 
     position: "absolute",
-    top: 18,
+    top: 60,
     left: 20,
     fontSize: 28,
     color: "#FFD700",

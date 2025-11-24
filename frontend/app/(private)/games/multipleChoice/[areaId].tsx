@@ -188,10 +188,11 @@ export default function MultipleChoiceQuizScreen() {
 
 const styles = StyleSheet.create({
     container: {
-        flex: 1,
-        backgroundColor: "#0e1628",
-        padding: 20,
-        alignItems: 'center',
+        flex: 1, 
+        padding: 16, 
+        backgroundColor: "#0e1628", 
+        alignItems: "center",
+        justifyContent: 'center',
     },
     title: {
         fontSize: 28,
@@ -244,7 +245,7 @@ const styles = StyleSheet.create({
     },
     loadingText: {
         color: "#FFD700",
-        marginTop: 50,
+        marginTop: 10,
         fontSize: 16,
     },
     errorTitle: {
@@ -252,7 +253,7 @@ const styles = StyleSheet.create({
         fontWeight: 'bold',
         color: '#ff4444',
         marginBottom: 10,
-        marginTop: 50,
+        marginTop: 30,
     },
     errorText: {
         color: '#aaa',

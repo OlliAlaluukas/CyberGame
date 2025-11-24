@@ -42,3 +42,10 @@ def get_area_quiz_questions(area_id: str):
     doc_ref = db.collection("quizQuestions").where(filter=FieldFilter("areaId", "==", area_id)).stream()
     questions = [doc.to_dict() for doc in doc_ref]
     return questions
+
+
+@router.get("/{area_id}/educational-messages")
+async def get_educational_messages_for_area(area_id: str):
+    messages_ref = db.collection('educationalMessages').where(filter=FieldFilter("areaId", "==", area_id)).stream()
+    messages = [doc.to_dict() for doc in messages_ref]
+    return messages 

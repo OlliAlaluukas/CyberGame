@@ -42,7 +42,6 @@ export default function memory() {
         const area = await res.json();
         setAreaName(area.name);
 
-
         // 2. Fetch cards for this area
         const resCards = await fetch(`${API_URL}/areas/${areaId}/cards`);
         if (!resCards.ok) throw new Error("Failed to fetch cards");

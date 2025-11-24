@@ -96,6 +96,7 @@ export default function AreaScreen() {
             </View>
         );
     }
+    
 
     if (!currentAreaId || !areaData || !progressData) {
         return <Text style={styles.title}>Error: Data not found.</Text>;
