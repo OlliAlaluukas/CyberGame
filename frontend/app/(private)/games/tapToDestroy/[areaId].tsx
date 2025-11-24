@@ -179,12 +179,13 @@ export default function tapToDestroy() {
                       setGameOver(false);
                       setGameWon(false);
 
-                      router.replace(`/areas/${areaId}`);
                       // Check if next area is unlocked 
                       if (result.unlocked_next_area) {
                       Alert.alert("Area unlocked!", "You have completed all the requirements; the next area is now available");
+                      router.replace(`/mapScreen`);
                       } else {
                       Alert.alert("A piece is missing!", "Now you must complete the multiple-choice Quiz to unlock the next area.");
+                      router.replace(`/areas/${areaId}`);
                       }
                     } 
                 },
@@ -193,7 +194,7 @@ export default function tapToDestroy() {
     } catch (err) {
         console.error("Error in Game completion:", err);
         Alert.alert("Error", "Unable to record completion. Please try again later");
-        router.back();
+        router.replace(`/areas/${areaId}`);
     }
     
   }, [user, reloadUser, areaId, areaName])  ;

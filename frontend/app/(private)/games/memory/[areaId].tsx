@@ -141,12 +141,13 @@ export default function memory() {
           { 
             text: "OK", 
             onPress: () => {
-              router.back();
               // Check if next area is unlocked 
               if (result.unlocked_next_area) {
                 Alert.alert("Area unlocked!", "You have completed all the requirements; the next area is now available");
+                router.replace(`/mapScreen`);
               } else {
                 Alert.alert("A piece is missing!", "Now you must complete the multiple-choice Quiz to unlock the next area.");
+                router.replace(`/areas/${areaId}`);
               }
             } 
           },
