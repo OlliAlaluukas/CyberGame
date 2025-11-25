@@ -76,3 +76,31 @@ async def submit_highscore(
             status_code=500,
             detail=f"Failed to save highscore: {str(e)}"
         )
+
+@router.get("/me")
+async def get_my_highscores(uid: str = Depends(get_current_user)):
+    """
+    Returns all highscores for the authenticated user.
+    """
+    try:
+        scores_ref = db.collection("highscores")
+        query = scores_ref.where("user", "==", uid)
+
+        results = query.stream()
+
+        highscores = []
+        for doc in results:
+            data = doc.to_dict()
+            highscores.append({
+                "areaId": data.get("areaId"),
+                "score": data.get("score"),
+                "timestamp": data.get("timestamp")
+            })
+
+        return {"highscores": highscores}
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to fetch highscores: {str(e)}"
+        )        
