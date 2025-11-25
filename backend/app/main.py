@@ -5,6 +5,7 @@ from app.register import router as register_router
 from app.login import router as login_router
 from app.areas import router as areas_router
 from app.progress import router as progress_router
+from app.highscore import router as highscore_router
 
 app = FastAPI()
 
@@ -20,6 +21,7 @@ app.include_router(register_router)
 app.include_router(login_router)
 app.include_router(areas_router)
 app.include_router(progress_router)
+app.include_router(highscore_router)
 
 @app.get("/")
 def read_root():
