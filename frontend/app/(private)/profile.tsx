@@ -1,7 +1,14 @@
-import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView } from "react-native";
+import React, { useState, useCallback } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  ActivityIndicator,
+  ScrollView,
+} from "react-native";
 import { useAuth } from "@/context/AuthContext";
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { API_URL } from "@/constants/backendUrl";
 
@@ -28,73 +35,75 @@ export default function ProfileScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // -----------------------------
-  // Fetch Highscores + Areas
-  // -----------------------------
-  useEffect(() => {
-    async function fetchHighscores() {
-      try {
-        setLoading(true);
-        setError(null);
+  
+  // Fetch Function
+  
+  const fetchHighscores = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
 
-        const token = await AsyncStorage.getItem("idToken");
-        if (!token) {
-          setError("You must be logged in to view highscores.");
-          return;
-        }
-
-        // 1. Fetch highscores
-        const res = await fetch(`${API_URL}/highscore/me`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-
-        if (!res.ok) throw new Error("Failed to fetch highscores");
-
-        const hsData = await res.json();
-
-        // FIX: Validate correct shape
-        if (!hsData || !Array.isArray(hsData.highscores)) {
-          throw new Error("Highscore data is invalid");
-        }
-
-        const highscoreList: HighscoreEntry[] = hsData.highscores;
-
-        // 2. Enrich highscores with area details
-        const enriched = await Promise.all(
-          highscoreList.map(async (entry) => {
-            try {
-              const areaRes = await fetch(`${API_URL}/areas/${entry.areaId}`);
-              if (!areaRes.ok) throw new Error("Area fetch failed");
-
-              const areaJson = await areaRes.json();
-
-              return {
-                ...entry,
-                areaDetails: {
-                  name: areaJson.name ?? "Unknown Area",
-                  gameType: areaJson.gameType ?? "Unknown",
-                  image: areaJson.image,
-                  order: areaJson.order,
-                },
-              };
-            } catch {
-              return { ...entry, areaDetails: undefined };
-            }
-          })
-        );
-
-        setHighscores(enriched);
-      } catch (err: any) {
-        console.error("Failed to load highscores:", err);
-        setError(err.message ?? "Failed loading highscores");
-      } finally {
-        setLoading(false);
+      const token = await AsyncStorage.getItem("idToken");
+      if (!token) {
+        setError("You must be logged in to view highscores.");
+        return;
       }
-    }
 
-    fetchHighscores();
+      // 1. Fetch highscores
+      const res = await fetch(`${API_URL}/highscore/me`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (!res.ok) throw new Error("Failed to fetch highscores");
+
+      const hsData = await res.json();
+
+      if (!hsData || !Array.isArray(hsData.highscores)) {
+        throw new Error("Highscore data is invalid");
+      }
+
+      const highscoreList: HighscoreEntry[] = hsData.highscores;
+
+      // 2. Add area info
+      const enriched = await Promise.all(
+        highscoreList.map(async (entry) => {
+          try {
+            const areaRes = await fetch(`${API_URL}/areas/${entry.areaId}`);
+            const areaJson = await areaRes.json();
+
+            return {
+              ...entry,
+              areaDetails: {
+                name: areaJson.name ?? "Unknown Area",
+                gameType: areaJson.gameType ?? "Unknown",
+                image: areaJson.image,
+                order: areaJson.order,
+              },
+            };
+          } catch {
+            return { ...entry, areaDetails: undefined };
+          }
+        })
+      );
+
+      setHighscores(enriched);
+    } catch (err: any) {
+      console.error("Failed to load highscores:", err);
+      setError(err.message ?? "Failed loading highscores");
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
+  
+  // useFocusEffect → Refresh on screen focus
+  useFocusEffect(
+    useCallback(() => {
+      fetchHighscores();
+    }, [fetchHighscores])
+  );
+
+  
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Profile</Text>
@@ -106,7 +115,9 @@ export default function ProfileScreen() {
         <Text style={styles.testButtonText}>Firewall Fortress test button</Text>
       </TouchableOpacity>
 
-      {loading && <ActivityIndicator size="large" color="#FFD700" style={{ marginTop: 20 }} />}
+      {loading && (
+        <ActivityIndicator size="large" color="#FFD700" style={{ marginTop: 20 }} />
+      )}
 
       {error && <Text style={styles.errorText}>{error}</Text>}
 
@@ -123,7 +134,8 @@ export default function ProfileScreen() {
               </Text>
 
               <Text style={styles.label}>
-                Game Type: <Text style={styles.value}>{entry.areaDetails?.gameType}</Text>
+                Game Type:{" "}
+                <Text style={styles.value}>{entry.areaDetails?.gameType}</Text>
               </Text>
 
               <Text style={styles.label}>
@@ -141,6 +153,9 @@ export default function ProfileScreen() {
   );
 }
 
+// -----------------------------
+// Styles
+// -----------------------------
 const styles = StyleSheet.create({
   container: {
     flex: 1,
