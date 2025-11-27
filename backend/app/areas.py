@@ -1,6 +1,9 @@
 from fastapi import APIRouter, HTTPException
 from app.firebase_client import db
 from google.cloud.firestore_v1.base_query import FieldFilter
+from typing import List, Dict, Any
+from firebase_admin import firestore 
+
 
 router = APIRouter(prefix="/areas", tags=["Areas"])
 
@@ -49,3 +52,35 @@ async def get_educational_messages_for_area(area_id: str):
     messages_ref = db.collection('educationalMessages').where(filter=FieldFilter("areaId", "==", area_id)).stream()
     messages = [doc.to_dict() for doc in messages_ref]
     return messages 
+
+
+
+@router.get("/{area_id}/sequencer")
+async def get_area_sequencer_puzzle(area_id: str):
+
+    query_stream = db.collection("sequencerPuzzles").where(filter=FieldFilter("areaId", "==", area_id)).stream()
+    
+    final_puzzles = []
+    
+    for puzzle_doc in query_stream:
+        
+        puzzle_data = puzzle_doc.to_dict()
+        reference_array: List[firestore.DocumentReference] = puzzle_data.get("correctSequence", [])
+        
+        sequence_items: List[Dict[str, Any]] = []
+        for ref in reference_array:
+            doc_snapshot = ref.get()
+            if doc_snapshot.exists:
+                sequence_items.append(doc_snapshot.to_dict())
+        
+        sequence_items.sort(key=lambda item: item.get("order", 99))
+        
+        final_puzzles.append({
+            "areaId": area_id,
+            "puzzleTitle": puzzle_data.get("puzzleTitle", "Sequencer Puzzle"),
+            "correctSequence": sequence_items 
+        })
+    
+
+    return final_puzzles
+    

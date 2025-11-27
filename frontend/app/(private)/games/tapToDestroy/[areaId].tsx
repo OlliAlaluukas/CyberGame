@@ -274,7 +274,7 @@ export default function tapToDestroy() {
     });
 
     // WIN CONDITION
-    if (!gameWon && score >= 100) {
+    if (!gameWon && score >= 1) {
       saveHighscore();
       setGameWon(true);
       setPackets([]);

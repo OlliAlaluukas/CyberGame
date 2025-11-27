@@ -9,7 +9,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 type AreaData = { 
     name: string; 
     id: string; 
-    gameType : 'memory' | 'tapToDestroy' | string;
+    gameType : 'memory' | 'tapToDestroy' | 'sequencer' | string;
 } | null;
 type ProgressState = { gameCompleted: boolean; quizCompleted: boolean } | null;
 type ProgressDocument = { 

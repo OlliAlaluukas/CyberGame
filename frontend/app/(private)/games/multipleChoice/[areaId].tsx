@@ -194,6 +194,8 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
     },
     title: {
+        position: 'absolute',
+        top: 70,
         fontSize: 28,
         fontWeight: 'bold',
         color: "#FFD700",
