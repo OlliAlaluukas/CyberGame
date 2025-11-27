@@ -87,8 +87,9 @@ export default function SequencerScreen() {
   
     const checkSequence = useCallback(() => {
         if (!puzzleData) return;
-      
-        const isCorrect = localSequence.every((item, i) => item.order === i);
+ 
+        const isCorrect = localSequence.every((item, i) => item.order === i+1);
+        
 
         if (isCorrect) {
             handleGameComplete();
@@ -124,17 +125,9 @@ export default function SequencerScreen() {
 
             await reloadUser(); 
 
-            router.replace(`/areas/${areaId}`);
-
-            Alert.alert(
-                "Successo! 🏆",
-                `Hai completato il Sequencer Puzzle di ${puzzleData?.puzzleTitle}.`,
-                // ... (logica alert di sblocco rimane invariata) ...
-            );
-
             Alert.alert(
                 "Congratulations! 🎉",
-                `You have completed the sequencer puzzle of ${puzzleData?.puzzleTitle}.!`,
+                `You have completed the sequencer puzzle of ${areaName}!`,
                 [
                     { 
                         text: "OK", 
