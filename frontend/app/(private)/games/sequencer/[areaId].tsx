@@ -153,17 +153,26 @@ export default function SequencerScreen() {
 
     
 
-    const renderItem = ({ item, drag, isActive }: RenderItemParams<DraggableItem>) => {
-        return (
-            <TouchableOpacity
-                style={[styles.draggableItem, isActive && styles.activeItem]}
-                onLongPress={drag}
-                disabled={isActive}
-            >
-                <Text style={styles.itemText}>{item.label}</Text>
-            </TouchableOpacity>
-        );
-    };
+    // Nel componente SequencerScreen:
+
+const renderItem = ({ item, drag, isActive }: RenderItemParams<DraggableItem>) => {
+    return (
+        <TouchableOpacity
+            onLongPress={drag} 
+            style={[
+                styles.draggableItem, 
+                isActive && styles.activeItem,
+                { paddingVertical: 15 } 
+            ]}
+            disabled={isActive}
+        >
+            <View>
+                <Text style={styles.itemLabel}>{item.label}</Text> 
+                <Text style={styles.itemDescription}>{item.description}</Text>
+            </View>
+        </TouchableOpacity>
+    );
+};
 
    
     if (isLoading) {
@@ -200,6 +209,7 @@ export default function SequencerScreen() {
                     keyExtractor={(item) => item.key}
                     renderItem={renderItem}
                     activationDistance={10} 
+                    scrollEnabled={false} 
                 />
             </View>
             
@@ -277,9 +287,14 @@ const styles = StyleSheet.create({
         borderLeftWidth: 5,
         borderColor: '#FFD700',
     },
-    itemText: {
+    itemLabel: {
         color: 'white',
         fontSize: 16,
+    },
+    itemDescription: { 
+        color: '#ccc', 
+        fontSize: 12,
+        lineHeight: 16,
     },
     checkButton: {
         backgroundColor: '#2196F3',
