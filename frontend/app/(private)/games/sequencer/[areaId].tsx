@@ -39,12 +39,34 @@ export default function SequencerScreen() {
     const { areaId } = useLocalSearchParams();
     const { idToken, reloadUser } = useAuth();
 
-    const [puzzleData, setPuzzleData] = useState<SequencerPuzzle | null>(null);
+    const [allPuzzles, setAllPuzzles] = useState<SequencerPuzzle[]>([]);
+    const [currentPuzzleIndex, setCurrentPuzzleIndex] = useState(0);
     const [localSequence, setLocalSequence] = useState<DraggableItem[]>([]);
+
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [areaName, setAreaName] = useState<string>("Phishing Bay");
     
+    const currentPuzzle = allPuzzles[currentPuzzleIndex];
+
+
+    const initializePuzzleSequence = useCallback((puzzles: SequencerPuzzle[], index: number) => {
+        if (puzzles.length === 0 || index >= puzzles.length) return;
+
+        const puzzleToLoad = puzzles[index];
+        
+    
+        const newSequence = puzzleToLoad.correctSequence.map((item, seqIndex) => ({
+            key: `${puzzleToLoad.areaId}-${index}-${seqIndex}`, 
+            label: item.label,
+            description: item.description,
+            order: item.order, 
+        }));
+        
+        setLocalSequence(shuffle(newSequence));
+        setCurrentPuzzleIndex(index);
+    }, []); 
+
 
     useEffect(() => {
         async function fetchAreaAndPuzzle() {
@@ -61,18 +83,15 @@ export default function SequencerScreen() {
                 if (!response.ok) {
                     throw new Error("Unable to load puzzle sequencer.");
                 }
-                const data: SequencerPuzzle = await response.json();
+                const data: SequencerPuzzle[] = await response.json();
+
+                if (data.length === 0) {
+                    setError("Nessun puzzle sequencer trovato per quest'area.");
+                    return;
+                }
                 
-                setPuzzleData(data);
-                
-                const initialSequence: DraggableItem[] = data.correctSequence.map((item, index) => ({
-                    key: `item-${index}`,
-                    label: item.label,
-                    description: item.description,
-                    order: item.order, 
-                }));
-                
-                setLocalSequence(shuffle(initialSequence));
+                setAllPuzzles(data);
+                initializePuzzleSequence(data, 0);
 
             } catch (err) {
                 console.log(err);
@@ -82,31 +101,11 @@ export default function SequencerScreen() {
         }
 
         fetchAreaAndPuzzle();
-    }, [areaId]);
-    
+    }, [areaId, initializePuzzleSequence]);
+
   
-    const checkSequence = useCallback(() => {
-        if (!puzzleData) return;
- 
-        const isCorrect = localSequence.every((item, i) => item.order === i+1);
-        
-
-        if (isCorrect) {
-            handleGameComplete();
-        } else {
-            Alert.alert(
-                "Wrong sequence ❌",
-                "The order is not correct. Try again!",
-                [
-                    { text: "Try again", style: 'cancel' } 
-                ]
-            );
-        }
-    }, [localSequence, puzzleData]);
-
-
     const handleGameComplete = useCallback(async () => {
-        if (!idToken || !areaId) return;
+        if (!idToken || !areaId || !currentPuzzle) return;
 
         try {
             const response = await fetch(`${API_URL}/progress/${areaId}/complete-game`, {
@@ -132,6 +131,9 @@ export default function SequencerScreen() {
                     { 
                         text: "OK", 
                         onPress: () => {
+                            setCurrentPuzzleIndex(0);
+                            setLocalSequence([]);
+                            initializePuzzleSequence(allPuzzles, 0); 
                             if (result.unlocked_next_area) {
                                 Alert.alert("Area unlocked!", "You have completed all the requirements; the next area is now available");
                                 router.replace(`/mapScreen`);
@@ -149,30 +151,55 @@ export default function SequencerScreen() {
             Alert.alert("Error", "Unable to record completion. Please try again later");
             router.replace(`/areas/${areaId}`);
         }
-    }, [idToken, areaId, reloadUser, puzzleData]);
+    }, [idToken, areaId, reloadUser, currentPuzzle]);
 
-    
 
-    // Nel componente SequencerScreen:
 
-const renderItem = ({ item, drag, isActive }: RenderItemParams<DraggableItem>) => {
-    return (
-        <TouchableOpacity
-            onLongPress={drag} 
-            style={[
-                styles.draggableItem, 
-                isActive && styles.activeItem,
-                { paddingVertical: 15 } 
-            ]}
-            disabled={isActive}
-        >
-            <View>
-                <Text style={styles.itemLabel}>{item.label}</Text> 
-                <Text style={styles.itemDescription}>{item.description}</Text>
-            </View>
-        </TouchableOpacity>
-    );
-};
+    const checkSequence = useCallback(() => {
+        if (!currentPuzzle) return;
+ 
+        const isCorrect = localSequence.every((item, i) => item.order === i+1);
+        
+
+        if (isCorrect) {
+            if (currentPuzzleIndex < allPuzzles.length - 1) {
+                
+                const nextIndex = currentPuzzleIndex + 1;
+
+                initializePuzzleSequence(allPuzzles, nextIndex);
+            } else {
+                handleGameComplete();
+            }
+        } else {
+            Alert.alert(
+                "Wrong sequence ❌",
+                "The order is not correct. Try again!",
+                [
+                    { text: "Try again", style: 'cancel' } 
+                ]
+            );
+        }
+    }, [localSequence, allPuzzles, currentPuzzleIndex, initializePuzzleSequence, handleGameComplete]);
+
+
+    const renderItem = ({ item, drag, isActive }: RenderItemParams<DraggableItem>) => {
+        return (
+            <TouchableOpacity
+                onLongPress={drag} 
+                style={[
+                    styles.draggableItem, 
+                    isActive && styles.activeItem,
+                    { paddingVertical: 15 } 
+                ]}
+                disabled={isActive}
+            >
+                <View>
+                    <Text style={styles.itemLabel}>{item.label}</Text> 
+                    <Text style={styles.itemDescription}>{item.description}</Text>
+                </View>
+            </TouchableOpacity>
+        );
+    };
 
    
     if (isLoading) {
@@ -184,7 +211,7 @@ const renderItem = ({ item, drag, isActive }: RenderItemParams<DraggableItem>) =
         );
     }
 
-    if (error || !puzzleData) {
+    if (error) {
         return (
              <View style={styles.container}>
                 <Text style={styles.errorTitle}>Puzzle not available</Text>
@@ -199,13 +226,20 @@ const renderItem = ({ item, drag, isActive }: RenderItemParams<DraggableItem>) =
 
     return (
         <View style={styles.container}>
-            <Text style={styles.title}>{puzzleData.puzzleTitle}</Text>
+            <Text style={styles.title}>{currentPuzzle.puzzleTitle}</Text>
             <Text style={styles.subtitle}>Order the steps</Text>
+
+            <Text style={styles.progressText}>
+                Puzzle {currentPuzzleIndex + 1} / {allPuzzles.length}
+            </Text>
 
             <View style={styles.draggableArea}>
                  <DraggableFlatList
                     data={localSequence}
-                    onDragEnd={({ data }) => setLocalSequence(data)}
+                    onDragEnd={({ data }) => {
+                        console.log("DEBUG: Drag Ended. New order:", data.map(item => item.order));
+                        setLocalSequence(data);
+                    }}
                     keyExtractor={(item) => item.key}
                     renderItem={renderItem}
                     activationDistance={10} 
@@ -236,7 +270,7 @@ const styles = StyleSheet.create({
     },
     title: { 
         color: "#FFD700", 
-        fontSize: 28, 
+        fontSize: 26, 
         fontWeight: "bold", 
         marginTop: 50,
         textShadowColor: "#000",
@@ -246,6 +280,11 @@ const styles = StyleSheet.create({
     subtitle: { 
         color: "#ccc", 
         marginBottom: 50 
+    },
+    progressText: {
+        fontSize: 16,
+        color: "#ccc",
+        marginBottom: 30,
     },
     loadingText: {
         color: "#FFD700",
