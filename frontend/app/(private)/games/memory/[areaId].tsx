@@ -29,6 +29,8 @@ export default function memory() {
   const [second, setSecond] = useState<number | null>(null);
   const [lock, setLock] = useState(false);
   const [areaName, setAreaName] = useState<string>("Password City");
+  const [startTime, setStartTime] = useState<number | null>(null); // Timestamp di inizio
+  const [endTime, setEndTime] = useState<number | null>(null);
   const { user, reloadUser } = useAuth(); 
 
   
@@ -53,7 +55,7 @@ export default function memory() {
           deck.push({ id: `${p.key}-B`, key: p.key, label: p.labelB });
         });
         setCards(shuffle(deck));
-
+        setStartTime(Date.now()); 
       } catch (err) {
         console.error(err);
       }
@@ -107,7 +109,8 @@ export default function memory() {
 
   const remaining = useMemo(() => cards.filter((c) => !c.matched).length, [cards]);
 
-  const handleComplete = useCallback(async () => {
+
+  const handleComplete = useCallback(async (finalTimeInSeconds: number) => {
     if (!user || !areaId) {
       console.error("User or Area ID not authenticated/present.");
       return; 
@@ -117,6 +120,7 @@ export default function memory() {
       const token = await AsyncStorage.getItem('idToken'); 
       if (!token) throw new Error("User token not found");
 
+      saveHighscoreForMemory(finalTimeInSeconds);
       // 1. Call complete-game
       const completeRes = await fetch(`${API_URL}/progress/${areaId}/complete-game`, { 
         method: 'POST',
@@ -170,10 +174,49 @@ export default function memory() {
   };
 
   useEffect(() => {
-    if (cards.length > 0 && remaining === 0) {
-      setTimeout(() => handleComplete(), 700);
+    if (cards.length > 0 && remaining === 0 && endTime === null) { 
+      setEndTime(Date.now());
+      
+      const durationMs = Date.now() - startTime!; 
+      const finalTimeNumeric = parseFloat((durationMs / 1000).toFixed(2));
+      
+      setTimeout(() => handleComplete(finalTimeNumeric), 700); 
     }
-  }, [remaining, cards]);
+  }, [remaining, cards, endTime, startTime, handleComplete]);
+
+  const saveHighscoreForMemory = useCallback(async (finalTime: number) => {
+    if (!areaId) {
+        console.error("Cannot submit highscore: Area ID is missing.");
+        return;
+    }
+
+    try {
+      const token = await AsyncStorage.getItem("idToken");
+        if (!token) return;
+
+      const res = await fetch(`${API_URL}/highscore/submit`, {
+          method: "POST",
+          headers: {
+              "Authorization": `Bearer ${token}`,
+              "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ 
+              areaId: areaId, 
+              score: finalTime,          
+              metricType: "time"         
+          }),
+      });
+    
+      if (!res.ok) {
+        const errorDetails = await res.text();
+        console.error("Highscore submission failed:", errorDetails);
+      }
+      console.log(`Time submitted: ${finalTime} seconds.`);
+
+    } catch (err) {
+      console.error("Failed to submit memory highscore:", err);
+    }
+  }, []);
 
   const numColumns = 4;
   const { width } = Dimensions.get("window");

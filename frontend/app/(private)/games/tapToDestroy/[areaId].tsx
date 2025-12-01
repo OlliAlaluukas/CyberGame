@@ -314,7 +314,7 @@ export default function tapToDestroy() {
           "Authorization": `Bearer ${token}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ areaId, score }),
+        body: JSON.stringify({ areaId, score, metricType: "score"  }),
       });
 
       if (!res.ok) {
