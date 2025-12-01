@@ -6,6 +6,7 @@ import { useLocalSearchParams, router } from "expo-router";
 import { useAuth } from "@/context/AuthContext";
 const cardBackImage = require("@/assets/images/backCards.png");
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useFocusEffect } from "@react-navigation/native";
 
 type Card = {
   id: string;
@@ -29,14 +30,14 @@ export default function memory() {
   const [second, setSecond] = useState<number | null>(null);
   const [lock, setLock] = useState(false);
   const [areaName, setAreaName] = useState<string>("Password City");
-  const [startTime, setStartTime] = useState<number | null>(null); // Timestamp di inizio
+  const [startTime, setStartTime] = useState<number | null>(null); 
   const [endTime, setEndTime] = useState<number | null>(null);
+  const [originalDeck, setOriginalDeck] = useState<Card[]>([]);
   const { user, reloadUser } = useAuth(); 
 
   
-  useEffect(() => {
-    async function fetchAreaAndCards() {
-      try {
+const startGame = useCallback(async () => {
+    try {
         if (!areaId) return;
 
         // 1. Fetch area name
@@ -44,27 +45,38 @@ export default function memory() {
         const area = await res.json();
         setAreaName(area.name);
 
-        // 2. Fetch cards for this area
+        // 2. Fetch cards
         const resCards = await fetch(`${API_URL}/areas/${areaId}/cards`);
         if (!resCards.ok) throw new Error("Failed to fetch cards");
         const cardsData: { key: string; labelA: string; labelB: string }[] = await resCards.json();
+
 
         const deck: Card[] = [];
         cardsData.forEach((p) => {
           deck.push({ id: `${p.key}-A`, key: p.key, label: p.labelA });
           deck.push({ id: `${p.key}-B`, key: p.key, label: p.labelB });
         });
-        setCards(shuffle(deck));
+        
+        const shuffledDeck = shuffle(deck);
+        setOriginalDeck(deck);
+        
+        setCards(shuffledDeck);
+        setFirst(null);
+        setSecond(null);
+        setLock(false);
+        setEndTime(null);
         setStartTime(Date.now()); 
-      } catch (err) {
-        console.error(err);
-      }
+        
+    } catch (err) {
+        console.error("Error starting game:", err);
     }
+}, [areaId]);
 
-    fetchAreaAndCards();
-  }, [areaId]);
-
-
+  useFocusEffect(
+    useCallback(() => {
+        startGame();
+    }, [startGame]) 
+);
   
   useEffect(() => {
     if (first === null || second === null) return;
@@ -217,6 +229,7 @@ export default function memory() {
       console.error("Failed to submit memory highscore:", err);
     }
   }, []);
+
 
   const numColumns = 4;
   const { width } = Dimensions.get("window");
