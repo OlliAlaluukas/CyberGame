@@ -93,6 +93,16 @@ async def register_user(request: RegisterRequest):
                 "gameCompleted": False,   
                 "quizCompleted": False,      
             },
+            "OH2bdvoTWavlXLsdGgxl": {
+                "isUnlocked": False,          
+                "gameCompleted": False,   
+                "quizCompleted": False,      
+            },
+            "PuHmJvdOop8awX6Lojr8": {
+                "isUnlocked": False,          
+                "gameCompleted": False,   
+                "quizCompleted": False,      
+            },
         })
 
         return {
