@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   ImageBackground,
   Image,
+  AppState,
 } from "react-native";
 import { GameEngine } from "react-native-game-engine";
 import Animated, {
@@ -17,20 +18,18 @@ import Animated, {
   withTiming,
   withSequence,
 } from "react-native-reanimated";
+import { BlurView } from "expo-blur";
 import { useAudioPlayer } from "expo-audio";
 import { useKeepAwake } from "expo-keep-awake";
 import { useLocalSearchParams, router } from "expo-router";
 import { API_URL } from "@/constants/backendUrl";
-import { useAuth } from '@/context/AuthContext'; 
-import AsyncStorage from '@react-native-async-storage/async-storage'; 
+import { useAuth } from "@/context/AuthContext";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Alert } from "react-native";
-
+import { useFocusEffect } from "expo-router";
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get("window");
 
-// ---------------------------
-// TYPES
-// ---------------------------
 interface Packet {
   id: number;
   x: number;
@@ -47,17 +46,12 @@ interface Particle {
   life: number;
 }
 
-
-
-export default function tapToDestroy() {
+export default function TapToDestroy() {
   useKeepAwake();
   const engine = useRef<GameEngine | null>(null);
   const { areaId } = useLocalSearchParams();
-  const { user, reloadUser } = useAuth(); 
+  const { user, reloadUser } = useAuth();
 
-  // ---------------------------
-  // GAME STATE
-  // ---------------------------
   const [packets, setPackets] = useState<Packet[]>([]);
   const [particles, setParticles] = useState<Particle[]>([]);
   const [score, setScore] = useState(0);
@@ -65,23 +59,18 @@ export default function tapToDestroy() {
   const [lives, setLives] = useState(5);
   const [gameOver, setGameOver] = useState(false);
   const [gameWon, setGameWon] = useState(false);
+
+  const [paused, setPaused] = useState(false);
+  const [countdown, setCountdown] = useState<number | null>(null);
+
   const [areaName, setAreaName] = useState<string>("Firewall Fortress");
   const [educationalMessages, setEducationalMessages] = useState<string[]>([]);
 
-  // Damage effect flag
   const [damageEventFlag, setDamageEventFlag] = useState(false);
 
-  // ---------------------------
-  // AUDIO
-  // ---------------------------
   const tapPlayer = useAudioPlayer(require("@/assets/sounds/tap.wav"));
-  const damagePlayer = useAudioPlayer(
-    require("@/assets/sounds/damage.wav")
-  );
+  const damagePlayer = useAudioPlayer(require("@/assets/sounds/damage.wav"));
 
-  // ---------------------------
-  // ANIMATIONS (FLASH + SHAKE)
-  // ---------------------------
   const flash = useSharedValue(0);
   const shake = useSharedValue(0);
 
@@ -89,45 +78,106 @@ export default function tapToDestroy() {
     backgroundColor: `rgba(255,0,0,${flash.value})`,
   }));
 
-  const firewallShakeStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: shake.value }],
-  }));
+  const firewallShakeStyle = useAnimatedStyle(() => {
+    return {
+      transform: [{ translateX: shake.value }],
+    };
+  });
 
+
+  // ------------------------
+  // PAUSE GAME MANUALLY
+  // ------------------------
+  const pauseGame = () => {
+    setPaused(true);
+  };
+
+  const resumeGame = () => {
+    setCountdown(3);
+  };
+  
+  // ------------------------
+  // Auto-pause if app minimizes or locks
+  // ------------------------
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state !== "active") pauseGame();
+    });
+    return () => sub.remove();
+  }, []);
+
+  // ------------------------
+  // // Auto-pause if navigating away
+  // ------------------------
+  useFocusEffect(
+    React.useCallback(() => {
+      return () => pauseGame();
+    }, [])
+  );
+
+
+  // ------------------------
+  // COUNTDOWN
+  // ------------------------
+  useEffect(() => {
+    if (countdown === null) return;
+
+    if (countdown === 0) {
+      const goDelay = setTimeout(() => {
+        setCountdown(null); // hide countdown
+        setPaused(false);   // unpause game
+      }, 800);              // GO stays on screen for 0.8s
+
+      return () => clearTimeout(goDelay);
+    }
+
+    const timer = setTimeout(() => {
+      setCountdown((c) => (c !== null ? c - 1 : null));
+    }, 1000);
+
+    return () => clearTimeout(timer);
+  }, [countdown]);
+
+  // Prevent gameplay when paused
+  const canRunGameplay = !paused && !gameOver && !gameWon;
+
+  // ---------------------------
+  // FETCH AREA + MESSAGES
+  // ---------------------------
   useEffect(() => {
     async function fetchAreaAndMessages() {
-        try {
-          if (!areaId) return;
+      try {
+        if (!areaId) return;
 
-          // 1. Fetch area name
-          const res = await fetch(`${API_URL}/areas/${areaId}`);
-          const area = await res.json();
-          setAreaName(area.name);
+        const res = await fetch(`${API_URL}/areas/${areaId}`);
+        const area = await res.json();
+        setAreaName(area.name);
 
-          // 2. Fetch messages for this area
-          const resMessages = await fetch(`${API_URL}/areas/${areaId}/educational-messages`);
-          if (!resMessages.ok) throw new Error("Failed to fetch educational messages");
-          const educationalMessageObjects: { areaId: string; text: string; }[] = await resMessages.json();
+        const resMessages = await fetch(
+          `${API_URL}/areas/${areaId}/educational-messages`
+        );
+        if (!resMessages.ok) throw new Error("Failed to fetch educational messages");
+        const educationalMessageObjects: { areaId: string; text: string }[] =
+          await resMessages.json();
 
-          
-          const textMessages: string[] = educationalMessageObjects.map(item => item.text);
-          setEducationalMessages(textMessages);
-
-        } catch (err) {
-          console.error(err);
-        }
+        setEducationalMessages(educationalMessageObjects.map((m) => m.text));
+      } catch (err) {
+        console.error(err);
+      }
     }
     fetchAreaAndMessages();
   }, [areaId]);
 
-  //  RUN DAMAGE EFFECT AFTER RENDER (prevents Reanimated warning)
+  // ------------------------------------
+  // DAMAGE ANIMATION FLAG HANDLER
+  // ------------------------------------
   useEffect(() => {
     if (!damageEventFlag) return;
 
-    // Flash
-    flash.value = 0.6;
-    flash.value = withTiming(0, { duration: 250 });
+    flash.value = withTiming(0.6, { duration: 40 }, () => {
+      flash.value = withTiming(0, { duration: 250 });
+    });
 
-    // Shake
     shake.value = withSequence(
       withTiming(-12, { duration: 60 }),
       withTiming(12, { duration: 60 }),
@@ -138,74 +188,91 @@ export default function tapToDestroy() {
     setDamageEventFlag(false);
   }, [damageEventFlag]);
 
+  // ---------------------------
+  // SAVE HIGHSCORE
+  // ---------------------------
+  const saveHighscore = useCallback(
+    async () => {
+      try {
+        const token = await AsyncStorage.getItem("idToken");
+        if (!token) return;
 
-  const handleGameComplete = useCallback(async () => {
-    if (!user || !areaId) {
-      console.error("User or Area ID not authenticated/present.");
-      return; 
-    }
-    
-    try {
-        const token = await AsyncStorage.getItem('idToken'); 
-        if (!token) throw new Error("User token not found");
-
-        const completeRes = await fetch(`${API_URL}/progress/${areaId}/complete-game`, {
-            method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${token}`,
-                'Content-Type': 'application/json',
-            },
+        const res = await fetch(`${API_URL}/highscore/submit`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ areaId, score }),
         });
-        if (!completeRes.ok) throw new Error("Failed to register game completion via backend");
-      
-        const result = await completeRes.json();
-        
-        // 2. Reload user to update frontend
-        reloadUser(); 
 
-        
+        if (!res.ok) {
+          console.error(await res.text());
+        } else {
+          console.log("Highscore submitted");
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    },
+    [score, areaId]
+  );
 
-        Alert.alert(
-            "Congratulations! 🎉",
-            `You completed the game of ${areaName}.`,
-            [
-                { 
-                    text: "OK", 
-                    onPress: () => {
-                      setScore(0);
-                      setLives(5);
-                      setPackets([]);
-                      setParticles([]);
-                      setGameOver(false);
-                      setGameWon(false);
+  // ---------------------------
+  // COMPLETE GAME
+  // ---------------------------
+  const handleGameComplete = useCallback(async () => {
+    if (!user || !areaId) return;
 
-                      // Check if next area is unlocked 
-                      if (result.unlocked_next_area) {
-                      Alert.alert("Area unlocked!", "You have completed all the requirements; the next area is now available");
-                      router.replace(`/mapScreen`);
-                      } else {
-                      Alert.alert("A piece is missing!", "Now you must complete the multiple-choice Quiz to unlock the next area.");
-                      router.replace(`/areas/${areaId}`);
-                      }
-                    } 
-                },
-            ]
-        );
+    try {
+      const token = await AsyncStorage.getItem("idToken");
+
+      const completeRes = await fetch(
+        `${API_URL}/progress/${areaId}/complete-game`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      const result = await completeRes.json();
+      reloadUser();
+
+      Alert.alert("Congratulations!", `You completed ${areaName}.`, [
+        {
+          text: "OK",
+          onPress: () => {
+            setScore(0);
+            setLives(5);
+            setPackets([]);
+            setParticles([]);
+            setGameOver(false);
+            setGameWon(false);
+
+            if (result.unlocked_next_area) {
+              Alert.alert("Area unlocked!", "Next area unlocked!");
+              router.replace("/mapScreen");
+            } else {
+              Alert.alert("Quiz Required", "You need to complete the quiz.");
+              router.replace(`/areas/${areaId}`);
+            }
+          },
+        },
+      ]);
     } catch (err) {
-        console.error("Error in Game completion:", err);
-        Alert.alert("Error", "Unable to record completion. Please try again later");
-        router.replace(`/areas/${areaId}`);
+      console.error(err);
+      Alert.alert("Error", "Unable to complete game.");
     }
-    
-  }, [user, reloadUser, areaId, areaName])  ;
-  
+  }, [user, areaId, areaName]);
 
   // ---------------------------
   // PARTICLES
   // ---------------------------
   const spawnParticles = (x: number, y: number) => {
     const arr: Particle[] = [];
-
     for (let i = 0; i < 12; i++) {
       arr.push({
         id: Date.now() + i,
@@ -216,51 +283,46 @@ export default function tapToDestroy() {
         life: 20,
       });
     }
-
     setParticles((prev) => [...prev, ...arr]);
   };
 
   // ---------------------------
-  // SPAWN PACKETS
+  // PACKET SPAWN
   // ---------------------------
   const spawnPacket = () => {
-    if (gameOver || gameWon) return;
+    if (!canRunGameplay) return;
 
     const id = Date.now();
     const x = Math.random() * (SCREEN_W - 60);
     const speed = 2 + Math.random() * 2;
-
     setPackets((prev) => [...prev, { id, x, y: 0, speed }]);
   };
 
   // ---------------------------
-  // GAME LOOP 
+  // GAME LOOP
   // ---------------------------
   const updateHandler = (_entities: any, { time }: any) => {
+    if (!canRunGameplay) return _entities;
+
     const dt = (time?.delta ?? 16) / 16;
 
-    // PACKET MOVEMENT
+    // PACKETS MOVE
     setPackets((prev) => {
       const updated = prev.map((p) => ({ ...p, y: p.y + p.speed * dt }));
-
       const survivors: Packet[] = [];
 
       updated.forEach((p) => {
         if (p.y >= SCREEN_H - 140) {
-          // Play sound
           damagePlayer.seekTo(0);
           damagePlayer.play();
-
-          //  Set flag instead of triggering animations
           setDamageEventFlag(true);
 
-          // Lose life
           setLives((life) => {
             const newLife = life - 1;
             if (newLife <= 0) {
               saveHighscore();
               setGameOver(true);
-              setPackets([]);    
+              setPackets([]);
               setParticles([]);
             }
             return newLife;
@@ -274,15 +336,14 @@ export default function tapToDestroy() {
     });
 
     // WIN CONDITION
-    if (!gameWon && score >= 1) {
+    if (!gameWon && score >= 100) {
       saveHighscore();
       setGameWon(true);
       setPackets([]);
-      setParticles([])
-    } 
+      setParticles([]);
+    }
 
-    // RANDOM PACKET SPAWN
-    if (!gameOver && !gameWon && Math.random() < 0.02) spawnPacket();
+    if (Math.random() < 0.02) spawnPacket();
 
     // PARTICLES UPDATE
     setParticles((prev) =>
@@ -299,40 +360,12 @@ export default function tapToDestroy() {
     return _entities;
   };
 
-  // SAVE HIGHSCORE
-  const saveHighscore = useCallback(async () => {
-    try {
-      const token = await AsyncStorage.getItem("idToken");
-      if (!token) {
-        console.warn("No auth token found");
-        return;
-      }
-
-      const res = await fetch(`${API_URL}/highscore/submit`, {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ areaId, score }),
-      });
-
-      if (!res.ok) {
-        const errMsg = await res.text();
-        console.error("Highscore submission error:", errMsg);
-        return;
-      }
-
-      console.log("Highscore submitted!");
-    } catch (err) {
-      console.error("Failed to submit highscore:", err);
-    }
-  }, [score, areaId]);
-
   // ---------------------------
-  // TAP TO DESTROY PACKET
+  // TAP PACKET
   // ---------------------------
   const handleTap = (id: number, x: number, y: number) => {
+    if (!canRunGameplay) return;
+
     setPackets((prev) => prev.filter((p) => p.id !== id));
     setScore((s) => s + 1);
 
@@ -358,31 +391,34 @@ export default function tapToDestroy() {
       source={require("@/assets/images/blue-background.avif")}
       style={styles.background}
     >
-      {/* DAMAGE FLASH */}
-      <Animated.View
-        style={[styles.flashOverlay, flashStyle]}
-        pointerEvents="none"
-      />
+      <Animated.View style={[styles.flashOverlay, flashStyle]} pointerEvents="none" />
+
+      {/* PAUSE BUTTON */}
+      {!gameOver && !gameWon && (
+        <TouchableOpacity style={styles.pauseButton} onPress={pauseGame}>
+          <Text style={styles.pauseText}>⏸</Text>
+        </TouchableOpacity>
+      )}
 
       <View style={styles.overlay}>
-        <Text style={styles.title}>{areaName}: Defense</Text> 
-        {/* Hearts */}
+        <Text style={styles.title}>{areaName}: Defense</Text>
+
         <Text style={styles.hearts}>
-          {Array.from({ length: lives }).map(() => "❤️").join(" ")}
+          {Array.from({ length: lives })
+            .map(() => "❤️")
+            .join(" ")}
         </Text>
 
-        {/* Score */}
         <Text style={styles.score}>🔥 Score: {score}</Text>
 
-        {/* FIREWALL SPRITE WITH SHAKE */}
-        <Animated.View
-          style={[styles.firewallSpriteContainer, firewallShakeStyle]}
-        >
+        <Animated.View style={[styles.firewallSpriteContainer, firewallShakeStyle]}>
           <Image
             source={require("@/assets/images/firewallSprite.png")}
             style={styles.firewallSprite}
           />
         </Animated.View>
+
+
 
         <GameEngine
           ref={engine}
@@ -390,7 +426,6 @@ export default function tapToDestroy() {
           entities={{}}
           style={styles.gameContainer}
         >
-          {/* PACKETS */}
           {packets.map((packet) => (
             <TouchableOpacity
               key={packet.id}
@@ -401,19 +436,14 @@ export default function tapToDestroy() {
             </TouchableOpacity>
           ))}
 
-          {/* PARTICLES */}
           {particles.map((p) => (
             <View
               key={p.id}
-              style={[
-                styles.particle,
-                { left: p.x, top: p.y, opacity: p.life / 20 },
-              ]}
+              style={[styles.particle, { left: p.x, top: p.y, opacity: p.life / 20 }]}
             />
           ))}
         </GameEngine>
 
-        {/* POPUP MESSAGE */}
         {message && (
           <Animated.View
             entering={FadeIn.duration(300)}
@@ -452,41 +482,35 @@ export default function tapToDestroy() {
             <Text style={styles.gameOverTitle}>🏆 YOU WIN! 🏆</Text>
             <Text style={styles.gameOverScore}>Score: {score}</Text>
 
-            <TouchableOpacity
-                style={styles.restartButton} 
-                onPress={handleGameComplete} 
-            >
-                <Text style={styles.restartText}>Continue</Text> 
+            <TouchableOpacity style={styles.restartButton} onPress={handleGameComplete}>
+              <Text style={styles.restartText}>Continue</Text>
             </TouchableOpacity>
-
-            {/*}
-            <TouchableOpacity 
-                style={[styles.restartButton, { marginTop: 10 }]}
-                onPress={() => {
-                    setScore(0);
-                    setLives(5);
-                    setPackets([]);
-                    setParticles([]);
-                    setGameOver(false);
-                    setGameWon(false);
-                    handleGameComplete();
-                }}
-            >
-                <Text style={styles.restartText}>Play Again</Text>
-            </TouchableOpacity> */}
-
           </View>
+        )}
+
+        {/* COUNTDOWN */}
+        {countdown !== null && (
+          <View style={styles.countdownContainer}>
+            <Text style={styles.countdownText}>
+              {countdown === 0 ? "GO!" : countdown}
+            </Text>
+          </View>
+)}
+        {/* PAUSE OVERLAY (BLUR) */}
+        {paused && countdown === null && (
+          <BlurView intensity={100} tint="dark" style={styles.blurOverlay}>
+            <Text style={styles.pausedTitle}>PAUSED</Text>
+
+            <TouchableOpacity style={styles.resumeButton} onPress={resumeGame}>
+              <Text style={styles.resumeText}>Resume</Text>
+            </TouchableOpacity>
+          </BlurView>
         )}
       </View>
     </ImageBackground>
   );
 }
 
-
-
-// ---------------------------
-// STYLES
-// ---------------------------
 const styles = StyleSheet.create({
   background: { flex: 1 },
 
@@ -497,6 +521,47 @@ const styles = StyleSheet.create({
 
   gameContainer: {
     flex: 1,
+  },
+
+  pauseButton: {
+    position: "absolute",
+    top: 60,
+    right: 10,
+    zIndex: 100,
+    backgroundColor: "rgba(255,255,255,0.2)",
+    padding: 10,
+    borderRadius: 50,
+  },
+
+  pauseText: {
+    fontSize: 24,
+    color: "white",
+  },
+
+  blurOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  pausedTitle: {
+    fontSize: 40,
+    color: "white",
+    fontWeight: "bold",
+    marginBottom: 30,
+  },
+
+  resumeButton: {
+    backgroundColor: "#00d4ff",
+    paddingVertical: 12,
+    paddingHorizontal: 35,
+    borderRadius: 14,
+  },
+
+  resumeText: {
+    color: "black",
+    fontSize: 20,
+    fontWeight: "bold",
   },
 
   packet: {
@@ -535,7 +600,7 @@ const styles = StyleSheet.create({
   hearts: {
     position: "absolute",
     top: 100,
-    right: 20,
+    right: 60,
     fontSize: 26,
     color: "white",
   },
@@ -605,7 +670,7 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
   },
 
-  title: { 
+  title: {
     position: "absolute",
     top: 60,
     left: 20,
@@ -616,5 +681,21 @@ const styles = StyleSheet.create({
     textShadowColor: "#000",
     textShadowOffset: { width: 2, height: 2 },
     textShadowRadius: 6,
-},
+  },
+
+  countdownContainer: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: "center",
+    alignItems: "center",
+    zIndex: 999,
+  },
+
+  countdownText: {
+    fontSize: 100,
+    color: "white",
+    fontWeight: "bold",
+    textShadowColor: "#000",
+    textShadowRadius: 10,
+    padding: 10,
+  },
 });
