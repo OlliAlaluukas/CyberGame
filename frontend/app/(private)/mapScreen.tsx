@@ -19,6 +19,8 @@ const imageMap: { [key: string]: any } = {
   "phishing.png": require("@/assets/images/phishing.png"),
   "malware.png": require("@/assets/images/malware.png"),
   "firewall.png": require("@/assets/images/firewall.png"),
+  "backup.png": require("@/assets/images/backup.png"),
+  "encryption.png": require("@/assets/images/encryption.png"),
 };
 
 export default function MapScreen() {
