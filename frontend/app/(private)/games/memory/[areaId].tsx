@@ -6,6 +6,7 @@ import { useLocalSearchParams, router } from "expo-router";
 import { useAuth } from "@/context/AuthContext";
 const cardBackImage = require("@/assets/images/backCards.png");
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useFocusEffect } from "@react-navigation/native";
 
 type Card = {
   id: string;
@@ -29,12 +30,14 @@ export default function memory() {
   const [second, setSecond] = useState<number | null>(null);
   const [lock, setLock] = useState(false);
   const [areaName, setAreaName] = useState<string>("Password City");
+  const [startTime, setStartTime] = useState<number | null>(null); 
+  const [endTime, setEndTime] = useState<number | null>(null);
+  const [originalDeck, setOriginalDeck] = useState<Card[]>([]);
   const { user, reloadUser } = useAuth(); 
 
   
-  useEffect(() => {
-    async function fetchAreaAndCards() {
-      try {
+const startGame = useCallback(async () => {
+    try {
         if (!areaId) return;
 
         // 1. Fetch area name
@@ -42,27 +45,38 @@ export default function memory() {
         const area = await res.json();
         setAreaName(area.name);
 
-        // 2. Fetch cards for this area
+        // 2. Fetch cards
         const resCards = await fetch(`${API_URL}/areas/${areaId}/cards`);
         if (!resCards.ok) throw new Error("Failed to fetch cards");
         const cardsData: { key: string; labelA: string; labelB: string }[] = await resCards.json();
+
 
         const deck: Card[] = [];
         cardsData.forEach((p) => {
           deck.push({ id: `${p.key}-A`, key: p.key, label: p.labelA });
           deck.push({ id: `${p.key}-B`, key: p.key, label: p.labelB });
         });
-        setCards(shuffle(deck));
-
-      } catch (err) {
-        console.error(err);
-      }
+        
+        const shuffledDeck = shuffle(deck);
+        setOriginalDeck(deck);
+        
+        setCards(shuffledDeck);
+        setFirst(null);
+        setSecond(null);
+        setLock(false);
+        setEndTime(null);
+        setStartTime(Date.now()); 
+        
+    } catch (err) {
+        console.error("Error starting game:", err);
     }
+}, [areaId]);
 
-    fetchAreaAndCards();
-  }, [areaId]);
-
-
+  useFocusEffect(
+    useCallback(() => {
+        startGame();
+    }, [startGame]) 
+);
   
   useEffect(() => {
     if (first === null || second === null) return;
@@ -107,7 +121,8 @@ export default function memory() {
 
   const remaining = useMemo(() => cards.filter((c) => !c.matched).length, [cards]);
 
-  const handleComplete = useCallback(async () => {
+
+  const handleComplete = useCallback(async (finalTimeInSeconds: number) => {
     if (!user || !areaId) {
       console.error("User or Area ID not authenticated/present.");
       return; 
@@ -117,6 +132,7 @@ export default function memory() {
       const token = await AsyncStorage.getItem('idToken'); 
       if (!token) throw new Error("User token not found");
 
+      saveHighscoreForMemory(finalTimeInSeconds);
       // 1. Call complete-game
       const completeRes = await fetch(`${API_URL}/progress/${areaId}/complete-game`, { 
         method: 'POST',
@@ -170,10 +186,50 @@ export default function memory() {
   };
 
   useEffect(() => {
-    if (cards.length > 0 && remaining === 0) {
-      setTimeout(() => handleComplete(), 700);
+    if (cards.length > 0 && remaining === 0 && endTime === null) { 
+      setEndTime(Date.now());
+      
+      const durationMs = Date.now() - startTime!; 
+      const finalTimeNumeric = parseFloat((durationMs / 1000).toFixed(2));
+      
+      setTimeout(() => handleComplete(finalTimeNumeric), 700); 
     }
-  }, [remaining, cards]);
+  }, [remaining, cards, endTime, startTime, handleComplete]);
+
+  const saveHighscoreForMemory = useCallback(async (finalTime: number) => {
+    if (!areaId) {
+        console.error("Cannot submit highscore: Area ID is missing.");
+        return;
+    }
+
+    try {
+      const token = await AsyncStorage.getItem("idToken");
+        if (!token) return;
+
+      const res = await fetch(`${API_URL}/highscore/submit`, {
+          method: "POST",
+          headers: {
+              "Authorization": `Bearer ${token}`,
+              "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ 
+              areaId: areaId, 
+              score: finalTime,          
+              metricType: "time"         
+          }),
+      });
+    
+      if (!res.ok) {
+        const errorDetails = await res.text();
+        console.error("Highscore submission failed:", errorDetails);
+      }
+      console.log(`Time submitted: ${finalTime} seconds.`);
+
+    } catch (err) {
+      console.error("Failed to submit memory highscore:", err);
+    }
+  }, []);
+
 
   const numColumns = 4;
   const { width } = Dimensions.get("window");

@@ -10,7 +10,8 @@ bearer_scheme = HTTPBearer()
 
 class HighscoreRequest(BaseModel):
     areaId: str
-    score: int
+    score: float  # float pto use it for seconds
+    metricType: str
 
 
 async def get_current_user(
@@ -42,34 +43,49 @@ async def submit_highscore(
 
         # Fetch existing score
         existing_doc = ref.get()
-        existing_score = None
+        existing_score = existing_doc.to_dict() if existing_doc.exists else None
 
-        if existing_doc.exists:
-            existing_score = existing_doc.to_dict().get("score")
+        is_lower_better = data.metricType.lower() == "time"
 
-        # If the score exists and it's higher, do NOT update
-        if existing_score is not None and existing_score >= data.score:
+        should_update = False
+
+        if existing_score is None:
+            should_update = True
+        else:
+            existing_score = existing_score.get("score")
+            if is_lower_better:
+                # time
+                if existing_score is None or data.score < existing_score:
+                    should_update = True
+            else:
+                # score
+                if existing_score is None or data.score > existing_score:
+                    should_update = True
+
+        if should_update:
+            ref.set(
+                {
+                    "user": uid,
+                    "areaId": data.areaId,
+                    "score": data.score,
+                    "metricType": data.metricType,
+                    "timestamp": datetime.utcnow(),
+                }
+            )
             return {
-                "message": "Existing highscore is higher or equal — no update performed",
-                "existingScore": existing_score,
-                "newScore": data.score
+                "message": "Highscore updated!",
+                "newHighScore": data.score,
+                "uid": uid
             }
-
-        # Update (or create) with NEW highscore
-        ref.set(
-            {
-                "user": uid,
-                "areaId": data.areaId,
-                "score": data.score,
-                "timestamp": datetime.utcnow(),
-            }
-        )
+        
 
         return {
-            "message": "Highscore updated!",
-            "newHighScore": data.score,
-            "uid": uid
+            "message": "Existing highscore is higher or equal — no update performed",
+            "existingScore": existing_score,
+            "newScore": data.score,
+            "metricType": data.metricType
         }
+
 
     except Exception as e:
         raise HTTPException(
@@ -94,7 +110,8 @@ async def get_my_highscores(uid: str = Depends(get_current_user)):
             highscores.append({
                 "areaId": data.get("areaId"),
                 "score": data.get("score"),
-                "timestamp": data.get("timestamp")
+                "timestamp": data.get("timestamp"),
+                "metricType": data.get("metricType")
             })
 
         return {"highscores": highscores}

@@ -120,6 +120,7 @@ export default function MultipleChoiceQuizScreen() {
                     { text: "OK", onPress: () => router.replace(`/areas/${areaId}`)  } 
                 ]
             );
+            setCurrentQuestionIndex(0);
             return; 
         }
 
