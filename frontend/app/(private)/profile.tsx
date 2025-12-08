@@ -16,6 +16,7 @@ interface HighscoreEntry {
   areaId: string;
   score: number;
   timestamp: string;
+  metricType: 'score' | 'time'; 
 }
 
 interface AreaDetails {
@@ -102,6 +103,7 @@ export default function ProfileScreen() {
       fetchHighscores();
     }, [fetchHighscores])
   );
+  
 
   
   return (
@@ -139,7 +141,11 @@ export default function ProfileScreen() {
               </Text>
 
               <Text style={styles.label}>
-                Score: <Text style={styles.value}>{entry.score}</Text>
+                  High Score:{" "}
+                  <Text style={styles.value}>
+                      { entry.score}
+                      {entry.metricType === 'time' ? ' seconds' : ''}
+                  </Text>
               </Text>
 
               <Text style={styles.timestamp}>

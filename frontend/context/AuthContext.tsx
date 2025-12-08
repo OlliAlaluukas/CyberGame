@@ -72,7 +72,6 @@ const fetchUserData = async (token: string) => {
             progressData: progressMap,
         };
         setUser(appUser);
-        console.log("User data fetched successfully:", appUser);
         return true; 
     } catch (e) {
         console.error("fetchUserData error:", e);
