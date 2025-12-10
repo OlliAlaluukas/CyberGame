@@ -101,19 +101,33 @@ export default function TapToDestroy() {
   // ------------------------
   useEffect(() => {
     const sub = AppState.addEventListener("change", (state) => {
-      if (state !== "active") pauseGame();
+      if (!gameOver && !gameWon && state !== "active") {
+        pauseGame();
+      }
     });
     return () => sub.remove();
-  }, []);
+  }, [gameOver, gameWon]);
+
 
   // ------------------------
   // // Auto-pause if navigating away
   // ------------------------
   useFocusEffect(
     React.useCallback(() => {
-      return () => pauseGame();
-    }, [])
+      return () => {
+        if (!gameOver && !gameWon) {
+          pauseGame();
+        }
+      };
+    }, [gameOver, gameWon])
   );
+
+  useEffect(() => {
+    if (gameOver || gameWon) {
+      setPaused(false);      // <-- force unpause
+      setCountdown(null);    // <-- ensure no countdown shows
+    }
+  }, [gameOver, gameWon]);
 
 
   // ------------------------
@@ -139,7 +153,7 @@ export default function TapToDestroy() {
   }, [countdown]);
 
   // Prevent gameplay when paused
-  const canRunGameplay = !paused && !gameOver && !gameWon;
+  const canRunGameplay = !paused;
 
   // ---------------------------
   // FETCH AREA + MESSAGES
@@ -272,7 +286,8 @@ export default function TapToDestroy() {
   // GAME LOOP
   // ---------------------------
   const updateHandler = (_entities: any, { time }: any) => {
-    if (!canRunGameplay) return _entities;
+    if (paused) return _entities;
+    if (gameOver || gameWon) return _entities;
 
     const dt = (time?.delta ?? 16) / 16;
 
