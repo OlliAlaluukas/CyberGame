@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ImageBackground } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
+import Constants from 'expo-constants'; 
 
 interface AccordionItemProps {
     title: string;
@@ -26,6 +26,7 @@ const AccordionItem: React.FC<AccordionItemProps> = ({ title, children }) => {
         </View>
     );
 };
+
 
 export default function InfoScreen() {
   const insets = useSafeAreaInsets();
@@ -60,13 +61,10 @@ export default function InfoScreen() {
 
                 <AccordionItem title="🚀 Version & Status">
                     <Text style={styles.sectionContent}>
-                        <Text style={styles.label}>Version:</Text> 1.0.0
+                      <Text style={styles.label}>Version:</Text> {Constants.expoConfig?.version ?? 'N/A'}
                     </Text>
                     <Text style={styles.sectionContent}>
-                        <Text style={styles.label}>Last Update:</Text> December 2025
-                    </Text>
-                    <Text style={styles.sectionContent}>
-                        <Text style={styles.label}>Tech Stack:</Text> React Native (Expo) & Firebase
+                      <Text style={styles.label}>Tech Stack:</Text> React Native (Expo) & Firebase
                     </Text>
                 </AccordionItem>
 
