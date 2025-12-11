@@ -31,7 +31,7 @@ jobs:
       - name: Install Frontend Dependencies
         # Install frontend dependencies to correctly read package.json
         run: npm install
-        working-directory: ${{ env.WORKING_DIRECTORY }}
+        working-directory: ${{ env.WORKING_DIRECTORY }}  
 
       - name: Increment Semantic Version (PATCH)
         id: versioning
