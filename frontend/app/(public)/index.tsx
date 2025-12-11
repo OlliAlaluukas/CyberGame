@@ -32,67 +32,59 @@ export default function InfoScreen() {
   const insets = useSafeAreaInsets();
 
     return (
-      <ImageBackground 
-        source={require("@/assets/images/blue-background.avif")}
-        style={styles.background}
-      >
-        <View style={[
-            styles.contentArea, 
-            { paddingTop: insets.top, paddingBottom: insets.bottom } 
-        ]}>
-            <ScrollView contentContainerStyle={styles.container}>
+      <View style={[
+          styles.contentArea, 
+          { paddingTop: insets.top, paddingBottom: insets.bottom } 
+      ]}>
+        <ScrollView contentContainerStyle={styles.container}>
 
-                <Text style={styles.title}>CyberGame</Text>
+            <Text style={styles.title}>CyberGame</Text>
 
-                <AccordionItem title="🎯 Our Mission">
-                    <View style={styles.sectionContentWrapper}>
-                      <Text style={styles.sectionContent}>
-                          The primary goal of CyberGame is to 
-                          <Text style={styles.boldText}> raise awareness and sensitivity </Text>
-                          regarding the most common threats in the field of cybersecurity. By exploring different themed areas and completing fun challenges, you will learn to protect your personal data and digital identity from sophisticated attacks.
-                      </Text>
+            <AccordionItem title="🎯 Our Mission">
+                <View style={styles.sectionContentWrapper}>
+                  <Text style={styles.sectionContent}>
+                      The primary goal of CyberGame is to 
+                      <Text style={styles.boldText}> raise awareness and sensitivity </Text>
+                      regarding the most common threats in the field of cybersecurity. By exploring different themed areas and completing fun challenges, you will learn to protect your personal data and digital identity from sophisticated attacks.
+                  </Text>
 
-                      <Text style={styles.sectionContent}>
-                          <Text style={styles.boldText}>Play, learn, and secure your future!</Text>
-                      </Text>
+                  <Text style={styles.sectionContent}>
+                      <Text style={styles.boldText}>Play, learn, and secure your future!</Text>
+                  </Text>
 
-                  </View>
-                </AccordionItem>
+              </View>
+            </AccordionItem>
 
-                <AccordionItem title="🚀 Version & Status">
-                    <Text style={styles.sectionContent}>
-                      <Text style={styles.label}>Version:</Text> {Constants.expoConfig?.version ?? 'N/A'}
-                    </Text>
-                    <Text style={styles.sectionContent}>
-                      <Text style={styles.label}>Tech Stack:</Text> React Native (Expo) & Firebase
-                    </Text>
-                </AccordionItem>
+            <AccordionItem title="🚀 Version & Status">
+                <Text style={styles.sectionContent}>
+                  <Text style={styles.label}>Version:</Text> {Constants.expoConfig?.version ?? 'N/A'}
+                </Text>
+                <Text style={styles.sectionContent}>
+                  <Text style={styles.label}>Tech Stack:</Text> React Native (Expo) & Firebase
+                </Text>
+            </AccordionItem>
 
-                <AccordionItem title="👥 Credits">
-                    <View style={styles.creditItem}>
-                        <Text style={styles.label}>Giada Galdiolo</Text>
-                    </View>
-                    <View style={styles.creditItem}>
-                        <Text style={styles.label}>Akseli kinnunen</Text>
-                    </View>
-                    <View style={styles.creditItem}>
-                        <Text style={styles.label}>Olli Alaluukas</Text>
-                    </View>
-                </AccordionItem>
+            <AccordionItem title="👥 Credits">
+                <View style={styles.creditItem}>
+                    <Text style={styles.label}>Giada Galdiolo</Text>
+                </View>
+                <View style={styles.creditItem}>
+                    <Text style={styles.label}>Akseli Kinnunen</Text>
+                </View>
+                <View style={styles.creditItem}>
+                    <Text style={styles.label}>Olli Alaluukas</Text>
+                </View>
+            </AccordionItem>
 
-            </ScrollView>
-          </View>
-      </ImageBackground>
+        </ScrollView>
+      </View>
     );
 }
 
 const styles = StyleSheet.create({
-    background: {
-      flex: 1,
-    },
     contentArea: {
       flex: 1,
-      backgroundColor: 'transparent',
+      backgroundColor: '#0e1628',
     },
     safeArea: {
       flex: 1,
