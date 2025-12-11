@@ -1,13 +1,16 @@
-name: Auto Versioning on Main Push
+name: Auto Versioning and EAS Build
 
 on:
   push:
     branches:
       - main  # it activates at every push on branch main
+    workflow_dispatch:
 
 jobs:
   versioning:
     runs-on: ubuntu-latest
+    outputs:
+      new_version: ${{ steps.commit.outputs.new_version }}
 
     steps:
       - name: Checkout Code
@@ -66,3 +69,39 @@ jobs:
         with:
           branch: main
           github_token: ${{ secrets.GITHUB_TOKEN }} 
+    
+    build_artifacts:
+    runs-on: ubuntu-latest
+    needs: versioning 
+    
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          path: ${{ env.WORKING_DIRECTORY }}
+          
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          
+      - name: Install Dependencies
+        run: npm install
+        working-directory: ${{ env.WORKING_DIRECTORY }}
+        
+      - name: Install EAS CLI
+        run: npm install -g eas-cli
+        
+      - name: Login to EAS
+        run: eas whoami --token ${{ secrets.EXPO_TOKEN }}
+        
+      - name: Start EAS Build (Android AAB)
+        run: eas build --platform android --profile production --non-interactive
+        working-directory: ${{ env.WORKING_DIRECTORY }}
+        
+      - name: Upload Artifacts (AAB)
+        if: success() 
+        uses: actions/upload-artifact@v4
+        with:
+          name: CyberGame-Android-Build
+          path: /home/runner/work/CyberGame/${{ env.WORKING_DIRECTORY }}/.output/*.aab 
