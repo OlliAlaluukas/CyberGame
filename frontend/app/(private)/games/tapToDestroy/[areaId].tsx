@@ -403,7 +403,7 @@ export default function TapToDestroy() {
   // ---------------------------
   return (
     <ImageBackground
-      source={require("@/assets/images/blue-background.avif")}
+      source={require("@/assets/images/blue-background.jpg")}
       style={styles.background}
     >
       <Animated.View style={[styles.flashOverlay, flashStyle]} pointerEvents="none" />

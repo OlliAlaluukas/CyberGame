@@ -1,0 +1,108 @@
+
+name: Auto Versioning and EAS Build
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+env: # Define the environment variable
+  WORKING_DIRECTORY: frontend
+
+jobs:
+  versioning:
+    runs-on: ubuntu-latest
+    outputs:
+      new_version: ${{ steps.commit.outputs.new_version }}
+    
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }} 
+          # Checkout in the root folder to find package.json and app.json
+          
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20' 
+
+      - name: Install Frontend Dependencies
+        # Install frontend dependencies to correctly read package.json
+        run: npm install
+        working-directory: ${{ env.WORKING_DIRECTORY }}  
+
+      - name: Increment Semantic Version (PATCH)
+        id: versioning
+        # Run npm version in the frontend folder
+        run: npm version patch --no-git-tag-version 
+        working-directory: ${{ env.WORKING_DIRECTORY }}
+        
+      - name: Sync Version to app.json
+        run: |
+          # Execute Node script from the frontend folder
+          node -e "
+            const pkg = require('./package.json');
+            const app = require('./app.json');
+            app.expo.version = pkg.version;
+            require('fs').writeFileSync('./app.json', JSON.stringify(app, null, 2) + '\n');
+          "
+        working-directory: ${{ env.WORKING_DIRECTORY }}
+        
+      - name: Commit Version Bump
+        id: commit # Assign an ID to retrieve the version if needed
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          
+          # Add files from the frontend folder
+          git add ${{ env.WORKING_DIRECTORY }}/package.json ${{ env.WORKING_DIRECTORY }}/app.json 
+          
+          VERSION=$(node -p "require('./${{ env.WORKING_DIRECTORY }}/package.json').version")
+          echo "::set-output name=new_version::$VERSION" # Output for the next job
+          git commit -m "ci: Bump version to $VERSION"
+          
+      - name: Push Version Changes to Main
+        uses: ad-m/github-push-action@master
+        with:
+          branch: main
+          github_token: ${{ secrets.GITHUB_TOKEN }} 
+    
+  build_artifacts: 
+    runs-on: ubuntu-latest
+    needs: versioning 
+    
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          # Checkout into the frontend folder after the new version push
+          path: ${{ env.WORKING_DIRECTORY }} 
+          
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          
+      - name: Install Dependencies
+        run: npm install
+        working-directory: ${{ env.WORKING_DIRECTORY }}
+        
+      - name: Install EAS CLI
+        run: npm install -g eas-cli
+        
+      - name: Login to EAS
+        run: eas whoami --token ${{ secrets.EXPO_TOKEN }}
+        
+      - name: Start EAS Build (Android AAB)
+        run: eas build --platform android --profile production --non-interactive
+        working-directory: ${{ env.WORKING_DIRECTORY }}
+        
+      - name: Upload Artifacts (AAB)
+        if: success() 
+        uses: actions/upload-artifact@v4
+        with:
+          name: CyberGame-Android-Build
+          # Correct path for the build file inside the working directory
+          path: ${{ env.WORKING_DIRECTORY }}/.output/*.aab
