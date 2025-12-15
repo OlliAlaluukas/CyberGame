@@ -7,6 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 const cardBackImage = require("@/assets/images/backCards.png");
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from "@react-navigation/native";
+import { Ionicons } from '@expo/vector-icons';
 
 type Card = {
   id: string;
@@ -289,6 +290,18 @@ const startGame = useCallback(async () => {
         />
       </View>
 
+      <TouchableOpacity
+        style={styles.backArrow}
+        onPress={() =>
+          router.replace({
+            pathname: '/areas/[areaId]',
+            params: { areaId: areaId?.toString() },
+          })
+        }
+      >
+        <Ionicons name="arrow-back" size={28} color="#FFD700" />
+      </TouchableOpacity>
+
     </View>
   );
 }
@@ -355,5 +368,11 @@ const styles = StyleSheet.create({
     width: '100%',  
     height: '100%',   
     zIndex: 0,      
+  },
+  backArrow: {
+    position: 'absolute',
+    top: 50,
+    left: 16,
+    zIndex: 10,
   },
 });

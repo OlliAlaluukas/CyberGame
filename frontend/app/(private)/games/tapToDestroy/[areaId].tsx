@@ -27,6 +27,7 @@ import { useAuth } from "@/context/AuthContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Alert } from "react-native";
 import { useFocusEffect } from "expo-router";
+import { Ionicons } from '@expo/vector-icons';
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get("window");
 
@@ -522,6 +523,19 @@ export default function TapToDestroy() {
           </BlurView>
         )}
       </View>
+
+        <TouchableOpacity
+          style={styles.backArrow}
+          onPress={() =>
+            router.replace({
+              pathname: '/areas/[areaId]',
+              params: { areaId: areaId?.toString() },
+            })
+          }
+        >
+          <Ionicons name="arrow-back" size={28} color="#FFD700" />
+        </TouchableOpacity>
+
     </ImageBackground>
   );
 }
@@ -712,5 +726,11 @@ const styles = StyleSheet.create({
     textShadowColor: "#000",
     textShadowRadius: 10,
     padding: 10,
+  },
+  backArrow: {
+    position: 'absolute',
+    top: 30,
+    left: 16,
+    zIndex: 10,
   },
 });

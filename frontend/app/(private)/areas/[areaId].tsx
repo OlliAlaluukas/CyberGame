@@ -4,6 +4,8 @@ import React, { useState, useEffect } from 'react';
 import { API_URL } from "@/constants/backendUrl";
 import { useAuth } from '@/context/AuthContext'; 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Ionicons } from '@expo/vector-icons';
+
 
 
 type AreaData = { 
@@ -129,6 +131,13 @@ export default function AreaScreen() {
             <Text style={styles.title}>{areaData.name}</Text>
             <Text style={styles.subtitle}>Complete both to unlock next area</Text>
             
+            <TouchableOpacity
+                style={styles.backButton}
+                onPress={() => router.replace('/(private)/mapScreen')}
+                >
+                <Ionicons name="arrow-back" size={28} color="#FFD700" />
+            </TouchableOpacity>
+
             <View style={styles.puzzleContainer}>
                 <TouchableOpacity
                     style={[styles.half, { backgroundColor: gameColor }]}
@@ -214,5 +223,12 @@ const styles = StyleSheet.create({
         fontSize: 12,
         marginTop: 4,
         fontWeight: '600'
-    }
+    },
+    backButton: {
+    position: 'absolute',
+    top: 50,
+    left: 16,
+    zIndex: 10,
+    },
+
 });

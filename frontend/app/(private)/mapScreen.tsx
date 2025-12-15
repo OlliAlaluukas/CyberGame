@@ -4,6 +4,8 @@ import { API_URL } from "@/constants/backendUrl";
 import { useAuth } from "@/context/AuthContext";
 import { useFocusEffect } from "@react-navigation/native";
 import { router } from "expo-router";
+import { BackHandler, Alert } from "react-native";
+
 
 type Area = {
   id: string;
@@ -49,9 +51,35 @@ export default function MapScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      // 1️⃣ Fetch data when screen gains focus
       fetchAreasAndUser();
+
+      // 2️⃣ Handle Android hardware back button
+      const onBackPress = () => {
+        Alert.alert(
+          "Exit App",
+          "Are you sure you want to close the app?",
+          [
+            { text: "Cancel", style: "cancel" },
+            { text: "Yes", onPress: () => BackHandler.exitApp() },
+          ]
+        );
+
+        return true; // prevent default behavior
+      };
+
+      const subscription = BackHandler.addEventListener(
+        "hardwareBackPress",
+        onBackPress
+      );
+
+      // 3️⃣ Cleanup when screen loses focus
+      return () => {
+        subscription.remove();
+      };
     }, [])
   );
+
 
   const processedAreas = useMemo(() => {
     const progressMap = user?.progressData || {}; 

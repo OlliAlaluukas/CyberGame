@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, Alert, TouchableOpacity, ActivityIndicator } fr
 import { useLocalSearchParams, router } from "expo-router";
 import { API_URL } from "@/constants/backendUrl";
 import { useAuth } from '@/context/AuthContext';
-
+import { Ionicons } from '@expo/vector-icons';
 
 type Question = {
     areaId: string;
@@ -180,6 +180,19 @@ export default function MultipleChoiceQuizScreen() {
                     </TouchableOpacity>
                 ))}
             </View>
+            
+            <TouchableOpacity
+                style={styles.backArrow}
+                onPress={() =>
+                    router.replace({
+                        pathname: '/areas/[areaId]',
+                        params: { areaId: areaId?.toString() },
+                    })
+                }
+            >
+                <Ionicons name="arrow-back" size={28} color="#FFD700" />
+            </TouchableOpacity>
+
 
         </View>
     );
@@ -270,5 +283,11 @@ const styles = StyleSheet.create({
     backButtonText: {
         color: 'white',
         fontWeight: 'bold',
+    },
+    backArrow: {
+        position: 'absolute',
+        top: 50,
+        left: 16,
+        zIndex: 10,
     },
 });

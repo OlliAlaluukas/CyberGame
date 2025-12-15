@@ -3,7 +3,8 @@ import { View, Text, StyleSheet, Alert, TouchableOpacity, ActivityIndicator } fr
 import { useLocalSearchParams, router } from "expo-router";
 import { API_URL } from "@/constants/backendUrl";
 import { useAuth } from '@/context/AuthContext';
-import DraggableFlatList, { RenderItemParams } from 'react-native-draggable-flatlist'; 
+import DraggableFlatList, { RenderItemParams } from 'react-native-draggable-flatlist';
+import { Ionicons } from '@expo/vector-icons';
 
 
 interface SequenceItem {
@@ -253,7 +254,19 @@ export default function SequencerScreen() {
             >
                 <Text style={styles.checkButtonText}>Verify sequence</Text>
             </TouchableOpacity>
+            
 
+            <TouchableOpacity
+                style={styles.backArrow}
+                onPress={() =>
+                    router.replace({
+                        pathname: '/areas/[areaId]',
+                        params: { areaId: areaId?.toString() },
+                    })
+                }
+            >
+                <Ionicons name="arrow-back" size={28} color="#FFD700" />
+            </TouchableOpacity>
         </View>
     );
 }
@@ -347,5 +360,11 @@ const styles = StyleSheet.create({
         color: 'white',
         fontWeight: 'bold',
         fontSize: 18,
-    }
+    },
+    backArrow: {
+        position: 'absolute',
+        top: 40,
+        left: 16,
+        zIndex: 10,
+    },
 });
