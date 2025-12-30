@@ -5,9 +5,9 @@
 ---
 
 ## Tools
-- **Backend**: Python
-- **Frontend**: ReactNative
-- **Database**: Firebase/appwrite
+- **Backend**: Python FastAPI
+- **Frontend**: React Native
+- **Database**: Firebase
 
 ---
 
